@@ -16,10 +16,14 @@ const Random = {
   }
 };
 
+/** The S3 multipart method types of signedUrl (1.3.0). */
+const MULTIPART_TYPES = ['multipart_init', 'multipart_part', 'multipart_complete', 'multipart_abort'];
+
 /**
  * Class for documents, permission user
  * @class
  */
+
 class Documents {
 
   constructor(options) {
@@ -659,6 +663,10 @@ class Documents {
 
       const {methodType} = params;
 
+      if (MULTIPART_TYPES.includes(methodType)) {
+        return await self._signedUrlMultipart(params, session);
+      }
+
       if (methodType === 'put') {
         Joi.assert(params, Joi.object().required());
         Joi.assert(params.docId, Joi.string().required());
@@ -687,6 +695,57 @@ class Documents {
     } catch (ex) {
       throw ex;
     }
+  }
+
+  /**
+   * S3 MULTIPART (1.3.0): the four steps of a large upload, answered by the Site's
+   * getDocumentSignedUrl/{type} route. Scarface's DirectUploadService sends files over 10 MB this way.
+   *
+   *   multipart_init      { docId, docAreaId, fileName, type }      → { uploadId, filename, s3Key, docId, areaId, ... }
+   *   multipart_part      { uploadId, partNumber (1..10000), s3Key } → { signedUrl, ... }
+   *   multipart_complete  { uploadId, s3Key, parts:[{PartNumber, ETag}] } → { location, ... }
+   *   multipart_abort     { uploadId, s3Key }                        → { aborted: true, ... }
+   *
+   * The Site answers { docs:[doc] }; this returns that one doc, flat. A doc carrying `error` throws it.
+   * @private
+   */
+  async _signedUrlMultipart(params, session) {
+    const self = this;
+    const {methodType, orgId} = params;
+    let doc;
+
+    if (methodType === 'multipart_init') {
+      Joi.assert(params.docId, Joi.string().required());
+      Joi.assert(params.docAreaId, Joi.string().required());
+      Joi.assert(params.fileName, Joi.string().required());
+      Joi.assert(params.type, Joi.string().required());
+      doc = {name: params.fileName, type: params.type, areaId: params.docAreaId};
+    } else {
+      Joi.assert(params.uploadId, Joi.string().required());
+      Joi.assert(params.s3Key, Joi.string().required());
+      doc = {filename: params.s3Key, uploadId: params.uploadId};
+      if (methodType === 'multipart_part') {
+        Joi.assert(params.partNumber, Joi.number().integer().min(1).max(10000).required());
+        doc.partNumber = params.partNumber;
+      } else if (methodType === 'multipart_complete') {
+        Joi.assert(params.parts, Joi.array().min(1).items(Joi.object({
+          PartNumber: Joi.number().integer().min(1).max(10000).required(),
+          ETag: Joi.string().required()
+        }).unknown(true)).required());
+        doc.parts = params.parts.map(({PartNumber, ETag}) => ({PartNumber, ETag}));
+      }
+    }
+
+    const apiCall = self._client
+      .post(`/organizations/${orgId}/documents/getDocumentSignedUrl/${methodType}`, {docs: [doc]}, self._setHeader(session));
+    const data = self._returnData(await apiCall);
+    const answer = _.get(data, 'docs[0]');
+    if (!answer) throw new Error(`${methodType}: the Site answered no document`);
+    if (answer.error) throw new Error(answer.error);
+    if (methodType === 'multipart_init') {
+      return {...answer, s3Key: answer.filename, docId: params.docId, areaId: params.docAreaId};
+    }
+    return {...answer};
   }
 
   /**
