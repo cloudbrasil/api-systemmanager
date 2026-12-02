@@ -68,7 +68,7 @@
             
             <nav>
                 
-                    <h2><a href="index.html">Documentation</a></h2><div class="category"><h3>Classes</h3><ul><li><a href="AISession.html">AISession</a></li><li><a href="Admin.html">Admin</a></li><li><a href="AdminDocuments.html">AdminDocuments</a></li><li><a href="AdminForm.html">AdminForm</a></li><li><a href="AdminLists.html">AdminLists</a></li><li><a href="AdminMessage.html">AdminMessage</a></li><li><a href="AdminNotification.html">AdminNotification</a></li><li><a href="AdminPlugin.html">AdminPlugin</a></li><li><a href="AdminPolicy.html">AdminPolicy</a></li><li><a href="AdminProcesses.html">AdminProcesses</a></li><li><a href="AdminTask.html">AdminTask</a></li><li><a href="AdminUser.html">AdminUser</a></li><li><a href="Application.html">Application</a></li><li><a href="Chart.html">Chart</a></li><li><a href="Dashboard.html">Dashboard</a></li><li><a href="Datasource.html">Datasource</a></li><li><a href="Dispatch.html">Dispatch</a></li><li><a href="Documents.html">Documents</a></li><li><a href="External.html">External</a></li><li><a href="GeoLocation.html">GeoLocation</a></li><li><a href="Help.html">Help</a></li><li><a href="Kanban.html">Kanban</a></li><li><a href="Login.html">Login</a></li><li><a href="MyTasks.html">MyTasks</a></li><li><a href="MyndAI.html">MyndAI</a></li><li><a href="Notification.html">Notification</a></li><li><a href="Organization.html">Organization</a></li><li><a href="Page.html">Page</a></li><li><a href="Process.html">Process</a></li><li><a href="Register.html">Register</a></li><li><a href="Report.html">Report</a></li><li><a href="Session.html">Session</a></li><li><a href="Settings.html">Settings</a></li><li><a href="Task.html">Task</a></li><li><a href="TaskAvailable.html">TaskAvailable</a></li><li><a href="Updates.html">Updates</a></li><li><a href="User.html">User</a></li><li><a href="Users.html">Users</a></li></ul></div>
+                    <h2><a href="index.html">Documentation</a></h2><div class="category"><h3>Classes</h3><ul><li><a href="AISession.html">AISession</a></li><li><a href="Admin.html">Admin</a></li><li><a href="AdminDocuments.html">AdminDocuments</a></li><li><a href="AdminForm.html">AdminForm</a></li><li><a href="AdminLists.html">AdminLists</a></li><li><a href="AdminMessage.html">AdminMessage</a></li><li><a href="AdminNotification.html">AdminNotification</a></li><li><a href="AdminPlugin.html">AdminPlugin</a></li><li><a href="AdminPolicy.html">AdminPolicy</a></li><li><a href="AdminProcesses.html">AdminProcesses</a></li><li><a href="AdminTask.html">AdminTask</a></li><li><a href="AdminUser.html">AdminUser</a></li><li><a href="Application.html">Application</a></li><li><a href="Chart.html">Chart</a></li><li><a href="Dashboard.html">Dashboard</a></li><li><a href="Datasource.html">Datasource</a></li><li><a href="Dispatch.html">Dispatch</a></li><li><a href="Documents.html">Documents</a></li><li><a href="External.html">External</a></li><li><a href="GeoLocation.html">GeoLocation</a></li><li><a href="Help.html">Help</a></li><li><a href="Kanban.html">Kanban</a></li><li><a href="Login.html">Login</a></li><li><a href="MyTasks.html">MyTasks</a></li><li><a href="MyndAI.html">MyndAI</a></li><li><a href="Notification.html">Notification</a></li><li><a href="Organization.html">Organization</a></li><li><a href="Page.html">Page</a></li><li><a href="Process.html">Process</a></li><li><a href="Register.html">Register</a></li><li><a href="Report.html">Report</a></li><li><a href="Session.html">Session</a></li><li><a href="Settings.html">Settings</a></li><li><a href="Task.html">Task</a></li><li><a href="TaskAvailable.html">TaskAvailable</a></li><li><a href="Updates.html">Updates</a></li><li><a href="User.html">User</a></li><li><a href="Users.html">Users</a></li></ul><h3>Global</h3><ul><li><a href="global.html#MULTIPART_TYPES">MULTIPART_TYPES</a></li></ul></div>
                 
             </nav>
         </div>
@@ -103,10 +103,14 @@ const Random = {
   }
 };
 
+/** The S3 multipart method types of signedUrl (1.3.0). */
+const MULTIPART_TYPES = ['multipart_init', 'multipart_part', 'multipart_complete', 'multipart_abort'];
+
 /**
  * Class for documents, permission user
  * @class
  */
+
 class Documents {
 
   constructor(options) {
@@ -746,6 +750,10 @@ class Documents {
 
       const {methodType} = params;
 
+      if (MULTIPART_TYPES.includes(methodType)) {
+        return await self._signedUrlMultipart(params, session);
+      }
+
       if (methodType === 'put') {
         Joi.assert(params, Joi.object().required());
         Joi.assert(params.docId, Joi.string().required());
@@ -774,6 +782,57 @@ class Documents {
     } catch (ex) {
       throw ex;
     }
+  }
+
+  /**
+   * S3 MULTIPART (1.3.0): the four steps of a large upload, answered by the Site's
+   * getDocumentSignedUrl/{type} route. Scarface's DirectUploadService sends files over 10 MB this way.
+   *
+   *   multipart_init      { docId, docAreaId, fileName, type }      → { uploadId, filename, s3Key, docId, areaId, ... }
+   *   multipart_part      { uploadId, partNumber (1..10000), s3Key } → { signedUrl, ... }
+   *   multipart_complete  { uploadId, s3Key, parts:[{PartNumber, ETag}] } → { location, ... }
+   *   multipart_abort     { uploadId, s3Key }                        → { aborted: true, ... }
+   *
+   * The Site answers { docs:[doc] }; this returns that one doc, flat. A doc carrying `error` throws it.
+   * @private
+   */
+  async _signedUrlMultipart(params, session) {
+    const self = this;
+    const {methodType, orgId} = params;
+    let doc;
+
+    if (methodType === 'multipart_init') {
+      Joi.assert(params.docId, Joi.string().required());
+      Joi.assert(params.docAreaId, Joi.string().required());
+      Joi.assert(params.fileName, Joi.string().required());
+      Joi.assert(params.type, Joi.string().required());
+      doc = {name: params.fileName, type: params.type, areaId: params.docAreaId};
+    } else {
+      Joi.assert(params.uploadId, Joi.string().required());
+      Joi.assert(params.s3Key, Joi.string().required());
+      doc = {filename: params.s3Key, uploadId: params.uploadId};
+      if (methodType === 'multipart_part') {
+        Joi.assert(params.partNumber, Joi.number().integer().min(1).max(10000).required());
+        doc.partNumber = params.partNumber;
+      } else if (methodType === 'multipart_complete') {
+        Joi.assert(params.parts, Joi.array().min(1).items(Joi.object({
+          PartNumber: Joi.number().integer().min(1).max(10000).required(),
+          ETag: Joi.string().required()
+        }).unknown(true)).required());
+        doc.parts = params.parts.map(({PartNumber, ETag}) => ({PartNumber, ETag}));
+      }
+    }
+
+    const apiCall = self._client
+      .post(`/organizations/${orgId}/documents/getDocumentSignedUrl/${methodType}`, {docs: [doc]}, self._setHeader(session));
+    const data = self._returnData(await apiCall);
+    const answer = _.get(data, 'docs[0]');
+    if (!answer) throw new Error(`${methodType}: the Site answered no document`);
+    if (answer.error) throw new Error(answer.error);
+    if (methodType === 'multipart_init') {
+      return {...answer, s3Key: answer.filename, docId: params.docId, areaId: params.docAreaId};
+    }
+    return {...answer};
   }
 
   /**

@@ -123,6 +123,14 @@
 </dd>
 </dl>
 
+## Constants
+
+<dl>
+<dt><a href="#MULTIPART_TYPES">MULTIPART_TYPES</a></dt>
+<dd><p>The S3 multipart method types of signedUrl (1.3.0).</p>
+</dd>
+</dl>
+
 <a name="AdminDocuments"></a>
 
 ## AdminDocuments
@@ -6130,3 +6138,9 @@ const sessionId = 'eyJhbFVBBiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 const suSessionId = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 await api.session.information(sessionId, suSessionId);
 ```
+<a name="MULTIPART_TYPES"></a>
+
+## MULTIPART\_TYPES
+The S3 multipart method types of signedUrl (1.3.0).
+
+**Kind**: global constant  
