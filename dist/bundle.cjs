@@ -1738,6 +1738,51 @@ class Documents {
 
   /**
    * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Count the documents of a search by the values of up to 5 fields (Atlas Search facets): the
+   * search's own query and permissions (the same parameters as searchDocuments), counted by the search index
+   * alone - one call instead of paging every document.
+   * @param {object} params Params of the counts
+   * @param {object} params.query The search query (ain, din, ix, ... as searchDocuments) plus:
+   * @param {string} params.query.ff Comma list of doc-type fields to count by (text fields; at most 5)
+   * @param {number} [params.query.nb=1000] Values per field (1..1000)
+   * @param {string} params.orgId Organization id (_id database)
+   * @param {string} session Session, token JWT
+   * @returns {promise<object>} { count, facets: { <field>: [{ value, count }] } } - count: the documents the
+   * search matches; each field's values most first
+   * @public
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const params = {
+   *  query: { ain: 'Documents', din: 'Invoices', ff: 'extraClientName', ix: JSON.stringify({ ix: [['extraStatus', 'VALIDATING', '=', 'string']] }) },
+   *  orgId: '55e4a3bd6be6b45210833fae',
+   * };
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const { count, facets } = await api.user.document.searchDocumentsFacets(params, session);
+   */
+  async searchDocumentsFacets(params, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required(), 'Params of the document counts');
+      Joi__default["default"].assert(params.query, Joi__default["default"].object().required(), 'The query of the document counts');
+      Joi__default["default"].assert(params.query.ff, Joi__default["default"].string().required(), 'The fields to count by (ff)');
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id (_id database)');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session token JWT');
+
+      const {query, orgId} = params;
+      const queryString = new URLSearchParams(query).toString();
+      const apiCall = self._client.get(`/organizations/${orgId}/documents/search/facets?${queryString}`, self._setHeader(session));
+
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
    * @description Method to export excel for all pages
    * @param {object} params Params to export excel for all pages
    * @param {object} params.query Export excel for all pages query
