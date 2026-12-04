@@ -2429,6 +2429,7 @@ Class for documents, permission user
     * [.uploadDocumentS3(params)](#Documents+uploadDocumentS3) ⇒ <code>Promise.&lt;boolean&gt;</code>
     * [.checkPrimaryKeys(params, session)](#Documents+checkPrimaryKeys) ⇒ <code>Promise.&lt;array&gt;</code> \| <code>array.&lt;string&gt;</code>
     * [.searchDocuments(params, session)](#Documents+searchDocuments) ⇒ <code>promise</code> \| <code>number</code> \| <code>array.&lt;object&gt;</code> \| <code>number</code> \| <code>number</code>
+    * [.searchDocumentsFacets(params, session)](#Documents+searchDocumentsFacets) ⇒ <code>promise.&lt;object&gt;</code>
     * [.exportExcelForAllPages(params, session)](#Documents+exportExcelForAllPages) ⇒ <code>promise</code>
     * [.exportWmsExcelForAllPages(params, session)](#Documents+exportWmsExcelForAllPages) ⇒ <code>promise</code>
     * [.performDownloadComplete(params, session)](#Documents+performDownloadComplete) ⇒ <code>promise</code>
@@ -2951,6 +2952,39 @@ const params = {
 };
 const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 const retSearch = await api.user.document.searchDocuments(params, session);
+```
+<a name="Documents+searchDocumentsFacets"></a>
+
+### documents.searchDocumentsFacets(params, session) ⇒ <code>promise.&lt;object&gt;</code>
+Count the documents of a search by the values of up to 5 fields (Atlas Search facets): the
+search's own query and permissions (the same parameters as searchDocuments), counted by the search index
+alone - one call instead of paging every document.
+
+**Kind**: instance method of [<code>Documents</code>](#Documents)  
+**Returns**: <code>promise.&lt;object&gt;</code> - { count, facets: { <field>: [{ value, count }] } } - count: the documents the
+search matches; each field's values most first  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| params | <code>object</code> |  | Params of the counts |
+| params.query | <code>object</code> |  | The search query (ain, din, ix, ... as searchDocuments) plus: |
+| params.query.ff | <code>string</code> |  | Comma list of doc-type fields to count by (text fields; at most 5) |
+| [params.query.nb] | <code>number</code> | <code>1000</code> | Values per field (1..1000) |
+| params.orgId | <code>string</code> |  | Organization id (_id database) |
+| session | <code>string</code> |  | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const params = {
+ query: { ain: 'Documents', din: 'Invoices', ff: 'extraClientName', ix: JSON.stringify({ ix: [['extraStatus', 'VALIDATING', '=', 'string']] }) },
+ orgId: '55e4a3bd6be6b45210833fae',
+};
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const { count, facets } = await api.user.document.searchDocumentsFacets(params, session);
 ```
 <a name="Documents+exportExcelForAllPages"></a>
 
