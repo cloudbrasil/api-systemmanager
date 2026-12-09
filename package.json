@@ -17,6 +17,10 @@
     "require": "./dist/bundle.cjs",
     "import": "./dist/bundle.mjs"
   },
+  "files": [
+    "dist",
+    "readme.md"
+  ],
   "engines": {
     "node": ">=14.x"
   },
