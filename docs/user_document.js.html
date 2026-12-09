@@ -68,7 +68,7 @@
             
             <nav>
                 
-                    <h2><a href="index.html">Documentation</a></h2><div class="category"><h3>Classes</h3><ul><li><a href="AISession.html">AISession</a></li><li><a href="Admin.html">Admin</a></li><li><a href="AdminDocuments.html">AdminDocuments</a></li><li><a href="AdminForm.html">AdminForm</a></li><li><a href="AdminLists.html">AdminLists</a></li><li><a href="AdminMessage.html">AdminMessage</a></li><li><a href="AdminNotification.html">AdminNotification</a></li><li><a href="AdminPlugin.html">AdminPlugin</a></li><li><a href="AdminPolicy.html">AdminPolicy</a></li><li><a href="AdminProcesses.html">AdminProcesses</a></li><li><a href="AdminTask.html">AdminTask</a></li><li><a href="AdminUser.html">AdminUser</a></li><li><a href="Application.html">Application</a></li><li><a href="Chart.html">Chart</a></li><li><a href="Dashboard.html">Dashboard</a></li><li><a href="Datasource.html">Datasource</a></li><li><a href="Dispatch.html">Dispatch</a></li><li><a href="Documents.html">Documents</a></li><li><a href="External.html">External</a></li><li><a href="GeoLocation.html">GeoLocation</a></li><li><a href="Help.html">Help</a></li><li><a href="Kanban.html">Kanban</a></li><li><a href="Login.html">Login</a></li><li><a href="MyTasks.html">MyTasks</a></li><li><a href="MyndAI.html">MyndAI</a></li><li><a href="Notification.html">Notification</a></li><li><a href="Organization.html">Organization</a></li><li><a href="Page.html">Page</a></li><li><a href="Process.html">Process</a></li><li><a href="Register.html">Register</a></li><li><a href="Report.html">Report</a></li><li><a href="Session.html">Session</a></li><li><a href="Settings.html">Settings</a></li><li><a href="Task.html">Task</a></li><li><a href="TaskAvailable.html">TaskAvailable</a></li><li><a href="Updates.html">Updates</a></li><li><a href="User.html">User</a></li><li><a href="Users.html">Users</a></li></ul><h3>Global</h3><ul><li><a href="global.html#MULTIPART_TYPES">MULTIPART_TYPES</a></li></ul></div>
+                    <h2><a href="index.html">Documentation</a></h2><div class="category"><h3>Classes</h3><ul><li><a href="AISession.html">AISession</a></li><li><a href="Admin.html">Admin</a></li><li><a href="AdminAreaPermissions.html">AdminAreaPermissions</a></li><li><a href="AdminDocAreas.html">AdminDocAreas</a></li><li><a href="AdminDocuments.html">AdminDocuments</a></li><li><a href="AdminForm.html">AdminForm</a></li><li><a href="AdminGroups.html">AdminGroups</a></li><li><a href="AdminLists.html">AdminLists</a></li><li><a href="AdminMessage.html">AdminMessage</a></li><li><a href="AdminNotification.html">AdminNotification</a></li><li><a href="AdminOrgChart.html">AdminOrgChart</a></li><li><a href="AdminOrgProcesses.html">AdminOrgProcesses</a></li><li><a href="AdminPlugin.html">AdminPlugin</a></li><li><a href="AdminPolicy.html">AdminPolicy</a></li><li><a href="AdminProcesses.html">AdminProcesses</a></li><li><a href="AdminTask.html">AdminTask</a></li><li><a href="AdminUser.html">AdminUser</a></li><li><a href="Application.html">Application</a></li><li><a href="Chart.html">Chart</a></li><li><a href="Dashboard.html">Dashboard</a></li><li><a href="Datasource.html">Datasource</a></li><li><a href="Dispatch.html">Dispatch</a></li><li><a href="Documents.html">Documents</a></li><li><a href="External.html">External</a></li><li><a href="GeoLocation.html">GeoLocation</a></li><li><a href="Help.html">Help</a></li><li><a href="Kanban.html">Kanban</a></li><li><a href="Login.html">Login</a></li><li><a href="MyTasks.html">MyTasks</a></li><li><a href="MyndAI.html">MyndAI</a></li><li><a href="Notification.html">Notification</a></li><li><a href="Organization.html">Organization</a></li><li><a href="Page.html">Page</a></li><li><a href="Process.html">Process</a></li><li><a href="Register.html">Register</a></li><li><a href="Report.html">Report</a></li><li><a href="Session.html">Session</a></li><li><a href="Settings.html">Settings</a></li><li><a href="Task.html">Task</a></li><li><a href="TaskAvailable.html">TaskAvailable</a></li><li><a href="Updates.html">Updates</a></li><li><a href="User.html">User</a></li><li><a href="Users.html">Users</a></li></ul><h3>Global</h3><ul><li><a href="global.html#MULTIPART_TYPES">MULTIPART_TYPES</a></li></ul></div>
                 
             </nav>
         </div>
@@ -135,6 +135,23 @@ class Documents {
     } else {
       return _.get(retData, 'data', def);
     }
+  }
+
+  /**
+   * @author Myndware &lt;augusto.pissarra@myndware.com>
+   * @description The query string of a search: the Site reads ix, is, dt, dd and bx as JSON strings, so an object or
+   *   array value is sent as JSON; strings, numbers and booleans go as they are (an already-stringified value is unchanged)
+   * @param {object} query The search query
+   * @return {URLSearchParams}
+   * @private
+   */
+  _searchQuery(query = {}) {
+    const out = {};
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined || value === null) continue;
+      out[key] = typeof value === 'object' ? JSON.stringify(value) : value;
+    }
+    return new URLSearchParams(out);
   }
 
   /**
@@ -1110,11 +1127,45 @@ class Documents {
       Joi.assert(session, Joi.string().required(), 'Session token JWT');
 
       const {query, orgId} = params;
-      const searchParams = new URLSearchParams(query);
+      const searchParams = self._searchQuery(query);
       const queryString = searchParams.toString();
       const apiCall = self._client.get(`/organizations/${orgId}/documents/search?${queryString}`, self._setHeader(session));
 
       return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware &lt;augusto.pissarra@myndware.com>
+   * @description The text content of a document (what the OCR or the upload wrote), read with the session
+   *   (the organization's ECM permission); the organization is the session's
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (_id database) (required)
+   * @param {string} params.id Document id (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise&lt;object>} the content ({} when the document has none)
+   * @public
+   * @async
+   * @example
+   *
+   * const content = await api.user.document.getContent({ orgId, id: docId }, session);
+   */
+  async getContent(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi.assert(params, Joi.object().required());
+      Joi.assert(params.orgId, Joi.string().required(), 'Organization id (_id database)');
+      Joi.assert(params.id, Joi.string().required(), 'Document id');
+      Joi.assert(session, Joi.string().required(), 'Session token JWT');
+
+      const { orgId, id } = params;
+      const apiCall = self._client.get(`/organizations/${orgId}/documents/${id}/content`, self._setHeader(session));
+      const retData = self._returnData(await apiCall);
+      if (retData &amp;&amp; retData.success === false) throw new Error(_.get(retData, 'error.message', 'content not read'));
+      return _.get(retData, 'content', {});
     } catch (ex) {
       throw ex;
     }
@@ -1156,7 +1207,7 @@ class Documents {
       Joi.assert(session, Joi.string().required(), 'Session token JWT');
 
       const {query, orgId} = params;
-      const queryString = new URLSearchParams(query).toString();
+      const queryString = self._searchQuery(query).toString();
       const apiCall = self._client.get(`/organizations/${orgId}/documents/search/facets?${queryString}`, self._setHeader(session));
 
       return self._returnData(await apiCall);
@@ -1195,7 +1246,7 @@ class Documents {
       Joi.assert(session, Joi.string().required(), 'Session token JWT');
 
       const {query, orgId} = params;
-      const searchParams = new URLSearchParams(query);
+      const searchParams = self._searchQuery(query);
       const queryString = searchParams.toString();
       const apiCall = self._client.get(`/organizations/${orgId}/documents/export/excel?${queryString}`, self._setHeader(session));
 
@@ -1235,7 +1286,7 @@ class Documents {
         Joi.assert(session, Joi.string().required(), 'Session token JWT');
 
         const {query, orgId} = params;
-        const searchParams = new URLSearchParams(query);
+        const searchParams = self._searchQuery(query);
         const queryString = searchParams.toString();
         const apiCall = self._client.get(`/organizations/${orgId}/documents/wms/export/excel?${queryString}`, self._setHeader(session));
 
@@ -1286,7 +1337,7 @@ class Documents {
 
     try {
       const {query, orgId, data} = params;
-      const searchParams = new URLSearchParams(query);
+      const searchParams = self._searchQuery(query);
       const queryString = searchParams.toString();
 
       const apiCall = self._client.post(`/organizations/${orgId}/documents/download/attachments?${queryString}`, data, self._setHeader(session));
@@ -1330,7 +1381,7 @@ class Documents {
       Joi.assert(session, Joi.string().required(), 'Session token JWT');
 
       const {query, orgId} = params;
-      const searchParams = new URLSearchParams(query);
+      const searchParams = self._searchQuery(query);
       const queryString = searchParams.toString();
       const apiCall = self._client.get(`/organizations/${orgId}/documents/search/direct?${queryString}`, self._setHeader(session));
 

@@ -1,7 +1,7 @@
 {
   "name": "@docbrasil/api-systemmanager",
   "description": "Module API System Manager",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "scripts": {
     "htmldoc": "rm -rf docs && jsdoc api/** -d docs -t ./node_modules/better-docs",
     "doc": "rm -rf doc && mkdir doc && jsdoc2md api/**/* api/* > doc/api.md",
@@ -13,9 +13,14 @@
   "main": "./dist/bundle.mjs",
   "browser": "./dist/bundle.mjs",
   "exports": {
+    "deno": "./dist/bundle.cjs",
     "require": "./dist/bundle.cjs",
     "import": "./dist/bundle.mjs"
   },
+  "files": [
+    "dist",
+    "readme.md"
+  ],
   "engines": {
     "node": ">=14.x"
   },
@@ -35,11 +40,9 @@
     "async": "^3.1.0",
     "axios": "^0.21.2",
     "crypto-js": "^4.1.1",
-    "i": "^0.3.7",
     "joi": "^17.4.2",
     "lodash": "^4.17.21",
-    "moment": "^2.27.0",
-    "npm": "^6.14.6"
+    "moment": "^2.27.0"
   },
   "devDependencies": {
     "@rollup/plugin-alias": "^3.1.8",
