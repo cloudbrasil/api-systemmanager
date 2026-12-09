@@ -14,6 +14,9 @@ import AdminDocTypes from './doctypes.js';
 import AdminOrganizations from './organization.js';
 import AdminDocAreas from './docareas.js';
 import AdminAreaPermissions from './areapermissions.js';
+import AdminOrgChart from './orgchart.js';
+import AdminGroups from './groups.js';
+import AdminOrgProcesses from './orgprocesses.js';
 
 /**
  * @class API request, admin permission level
@@ -32,6 +35,9 @@ class Admin {
     const self = this;
     self.areapermissions = new AdminAreaPermissions(options);
     self.docareas = new AdminDocAreas(options);
+    self.orgchart = new AdminOrgChart(options);
+    self.groups = new AdminGroups(options);
+    self.orgprocesses = new AdminOrgProcesses(options);
     self.doctypes = new AdminDocTypes(options);
     self.document = new AdminDocument(options);
     self.form = new AdminForm(options);

@@ -13,6 +13,9 @@
 <dt><a href="#AdminForm">AdminForm</a></dt>
 <dd><p>Admin Class for forms, permission admin</p>
 </dd>
+<dt><a href="#AdminGroups">AdminGroups</a></dt>
+<dd><p>Groups of an organization (admin: the session needs the organization&#39;s BPM permission)</p>
+</dd>
 <dt><a href="#Admin">Admin</a></dt>
 <dd><p>API request, admin permission level</p>
 </dd>
@@ -27,6 +30,12 @@
 </dd>
 <dt><a href="#Organization">Organization</a></dt>
 <dd><p>Class for organizations, permission user</p>
+</dd>
+<dt><a href="#AdminOrgChart">AdminOrgChart</a></dt>
+<dd><p>Organization charts, their groups and members (admin: the session needs the organization&#39;s BPM permission)</p>
+</dd>
+<dt><a href="#AdminOrgProcesses">AdminOrgProcesses</a></dt>
+<dd><p>Process definitions (org processes) of an organization (admin: the session needs the organization&#39;s BPM permission)</p>
 </dd>
 <dt><a href="#AdminPlugin">AdminPlugin</a></dt>
 <dd><p>Admin Class for plugin, permission admin</p>
@@ -810,6 +819,176 @@ const params - {
 const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 await api.user.form.getFormList(params, session);
 ```
+<a name="AdminGroups"></a>
+
+## AdminGroups
+Groups of an organization (admin: the session needs the organization's BPM permission)
+
+**Kind**: global class  
+
+* [AdminGroups](#AdminGroups)
+    * [.find(params, session)](#AdminGroups+find) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.dropdown(params, session)](#AdminGroups+dropdown) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.create(params, session)](#AdminGroups+create) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.update(params, session)](#AdminGroups+update) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.remove(params, session)](#AdminGroups+remove) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.addAssociation(params, session)](#AdminGroups+addAssociation) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.removeAssociation(params, session)](#AdminGroups+removeAssociation) ⇒ <code>Promise.&lt;object&gt;</code>
+
+<a name="AdminGroups+find"></a>
+
+### adminGroups.find(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The groups of an organization (the organization groups registry)
+
+**Kind**: instance method of [<code>AdminGroups</code>](#AdminGroups)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const groups = await api.admin.groups.find({ orgId }, session);
+```
+<a name="AdminGroups+dropdown"></a>
+
+### adminGroups.dropdown(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The groups of an organization as a short list (for a picker)
+
+**Kind**: instance method of [<code>AdminGroups</code>](#AdminGroups)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const groups = await api.admin.groups.dropdown({ orgId }, session);
+```
+<a name="AdminGroups+create"></a>
+
+### adminGroups.create(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Create a group
+
+**Kind**: instance method of [<code>AdminGroups</code>](#AdminGroups)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.name | <code>string</code> | Name (required) |
+| [params.description] | <code>string</code> | Description |
+| [params.status] | <code>string</code> | Status (default ACTIVE) |
+| [params.crossOrgEnabled] | <code>boolean</code> | Cross-organization access |
+| [params.associatedOrgs] | <code>array</code> | Associated organizations |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const group = await api.admin.groups.create({ orgId, name: 'Suporte' }, session);
+```
+<a name="AdminGroups+update"></a>
+
+### adminGroups.update(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Update a group (name, description, status, crossOrgEnabled...)
+
+**Kind**: instance method of [<code>AdminGroups</code>](#AdminGroups)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.groupId | <code>string</code> | Group id (required) |
+| params.data | <code>object</code> | Fields to update (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.groups.update({ orgId, groupId, data: { status: 'INACTIVE' } }, session);
+```
+<a name="AdminGroups+remove"></a>
+
+### adminGroups.remove(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove a group
+
+**Kind**: instance method of [<code>AdminGroups</code>](#AdminGroups)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.groupId | <code>string</code> | Group id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.groups.remove({ orgId, groupId }, session);
+```
+<a name="AdminGroups+addAssociation"></a>
+
+### adminGroups.addAssociation(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Associate a group with another organization (cross-organization access)
+
+**Kind**: instance method of [<code>AdminGroups</code>](#AdminGroups)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.groupId | <code>string</code> | Group id (required) |
+| params.associatedOrgId | <code>string</code> | Organization to associate (required) |
+| [params.associatedOrgName] | <code>string</code> | Its name |
+| [params.permissions] | <code>string</code> | Permissions (default [view]) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.groups.addAssociation({ orgId, groupId, associatedOrgId, permissions: ['view'] }, session);
+```
+<a name="AdminGroups+removeAssociation"></a>
+
+### adminGroups.removeAssociation(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove the association of a group with another organization
+
+**Kind**: instance method of [<code>AdminGroups</code>](#AdminGroups)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.groupId | <code>string</code> | Group id (required) |
+| params.associatedOrgId | <code>string</code> | Organization to remove (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.groups.removeAssociation({ orgId, groupId, associatedOrgId }, session);
+```
 <a name="Admin"></a>
 
 ## Admin
@@ -841,6 +1020,8 @@ Admin Class for lists, permission admin
     * [.update(params, session)](#AdminLists+update) ⇒ <code>Promise.&lt;object&gt;</code>
     * [.remove(params, session)](#AdminLists+remove) ⇒ <code>Promise.&lt;object&gt;</code>
     * [.updateListItems(params, session)](#AdminLists+updateListItems) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.names(params, session)](#AdminLists+names) ⇒ <code>Promise.&lt;Array.&lt;{\_id: string, name: string}&gt;&gt;</code>
+    * [.findByName(params, session)](#AdminLists+findByName) ⇒ <code>Promise.&lt;object&gt;</code>
 
 <a name="AdminLists+findById"></a>
 
@@ -1027,6 +1208,47 @@ const params = {
 };
 const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 const list = await api.admin.list.updateListItems(params, session);
+```
+<a name="AdminLists+names"></a>
+
+### adminLists.names(params, session) ⇒ <code>Promise.&lt;Array.&lt;{\_id: string, name: string}&gt;&gt;</code>
+The names and ids of every list of an organization (sorted by name)
+
+**Kind**: instance method of [<code>AdminLists</code>](#AdminLists)  
+**Returns**: <code>Promise.&lt;Array.&lt;{\_id: string, name: string}&gt;&gt;</code> - the lists, names only  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const lists = await api.admin.list.names({ orgId }, session);
+```
+<a name="AdminLists+findByName"></a>
+
+### adminLists.findByName(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+One list of an organization by its exact name, with its items
+
+**Kind**: instance method of [<code>AdminLists</code>](#AdminLists)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.name | <code>string</code> | List name (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const list = await api.admin.list.findByName({ orgId, name: 'Categorias' }, session);
 ```
 <a name="AdminMessage"></a>
 
@@ -1268,6 +1490,7 @@ Class for organizations, permission user
     * [.createConnectorToken(params, session)](#Organization+createConnectorToken) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code>
     * [.removeConnectorToken(token, session)](#Organization+removeConnectorToken) ⇒ <code>Promise.&lt;object&gt;</code>
     * [.findById(orgId, session)](#Organization+findById)
+    * [.getList(orgId, id, session)](#Organization+getList)
     * [.idCardExist(idcard, session)](#Organization+idCardExist)
     * [.upsertAvatar(params, session)](#Organization+upsertAvatar) ⇒ <code>Promise</code>
     * [.removeAvatar(session)](#Organization+removeAvatar) ⇒ <code>Promise</code>
@@ -1411,6 +1634,25 @@ const orgId = '80443245000122';
 const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 await api.user.organization.findById(idCard, session);
 ```
+<a name="Organization+getList"></a>
+
+### organization.getList(orgId, id, session)
+One list of the organization (its items), as any user of the organization reads it
+
+**Kind**: instance method of [<code>Organization</code>](#Organization)  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| orgId | <code>string</code> | Organization id (_id database) |
+| id | <code>string</code> | List id |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const list = await api.user.organization.getList(orgId, listId, session);
+```
 <a name="Organization+idCardExist"></a>
 
 ### organization.idCardExist(idcard, session)
@@ -1506,6 +1748,659 @@ const params = {
   method: 'POST'
 }
 await api.user.organization.callFetchs(params, session);
+```
+<a name="AdminOrgChart"></a>
+
+## AdminOrgChart
+Organization charts, their groups and members (admin: the session needs the organization's BPM permission)
+
+**Kind**: global class  
+
+* [AdminOrgChart](#AdminOrgChart)
+    * [.status](#AdminOrgChart+status) ⇒ <code>object</code>
+    * [.find(params, session)](#AdminOrgChart+find) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.findPublished(params, session)](#AdminOrgChart+findPublished) ⇒ <code>Promise.&lt;(object\|null)&gt;</code>
+    * [.findById(params, session)](#AdminOrgChart+findById) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.create(params, session)](#AdminOrgChart+create) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.update(params, session)](#AdminOrgChart+update) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.saveAs(params, session)](#AdminOrgChart+saveAs) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.setStatus(params, session)](#AdminOrgChart+setStatus) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.remove(params, session)](#AdminOrgChart+remove) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.syncUsers(params, session)](#AdminOrgChart+syncUsers) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.updateTasks(params, session)](#AdminOrgChart+updateTasks) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.getGroups(params, session)](#AdminOrgChart+getGroups) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.getGroupsAndRoles(params, session)](#AdminOrgChart+getGroupsAndRoles) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.saveGroupsAndRoles(params, session)](#AdminOrgChart+saveGroupsAndRoles) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.getMembers(params, session)](#AdminOrgChart+getMembers) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.addMember(params, session)](#AdminOrgChart+addMember) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.removeMember(params, session)](#AdminOrgChart+removeMember) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.setBoss(params, session)](#AdminOrgChart+setBoss) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.reorderMembers(params, session)](#AdminOrgChart+reorderMembers) ⇒ <code>Promise.&lt;object&gt;</code>
+
+<a name="AdminOrgChart+status"></a>
+
+### adminOrgChart.status ⇒ <code>object</code>
+The status of an organization chart (the Site's orgchartStatus)
+
+**Kind**: instance property of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>object</code> - { CREATED: 1, IN_REVIEW: 2, APPROVED: 3, PUBLISHED: 4, UNPUBLISHED: 5 }  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+<a name="AdminOrgChart+find"></a>
+
+### adminOrgChart.find(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The organization charts of an organization (the admin page's list). Filters go at the top level of the body, as the Site reads them.
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| [params.query] | <code>object</code> | Filter by fields (e.g. { status: 4 }) |
+| [params.sort] | <code>object</code> | Sort (default { name: 1 }) |
+| [params.project] | <code>object</code> | Fields to return |
+| [params.page] | <code>number</code> | Page (default 0) |
+| [params.perPage] | <code>number</code> | Items per page (default 200) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const charts = await api.admin.orgchart.find({ orgId }, session);
+```
+<a name="AdminOrgChart+findPublished"></a>
+
+### adminOrgChart.findPublished(params, session) ⇒ <code>Promise.&lt;(object\|null)&gt;</code>
+The published organization chart of an organization (status PUBLISHED), or null
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;(object\|null)&gt;</code> - the chart or null  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const chart = await api.admin.orgchart.findPublished({ orgId }, session);
+```
+<a name="AdminOrgChart+findById"></a>
+
+### adminOrgChart.findById(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+One organization chart (with chart.flat: the groups as nodes { id, parent, text })
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const chart = await api.admin.orgchart.findById({ orgId, id }, session);
+```
+<a name="AdminOrgChart+create"></a>
+
+### adminOrgChart.create(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Create an organization chart (status CREATED); publish it with setStatus
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.name | <code>string</code> | Name (required) |
+| params.description | <code>string</code> | Description (required) |
+| [params.chart] | <code>object</code> | The chart (as the admin page saves it) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const chart = await api.admin.orgchart.create({ orgId, name: 'Organograma', description: 'Organograma', chart }, session);
+```
+<a name="AdminOrgChart+update"></a>
+
+### adminOrgChart.update(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Update an organization chart (the route requires the name)
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| params.name | <code>string</code> | Name (required) |
+| [params.description] | <code>string</code> | Description |
+| [params.chart] | <code>object</code> | The chart |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgchart.update({ orgId, id, name: 'Organograma', chart }, session);
+```
+<a name="AdminOrgChart+saveAs"></a>
+
+### adminOrgChart.saveAs(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Save an organization chart as a new one
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id to copy (required) |
+| params.name | <code>string</code> | Name of the new chart (required) |
+| params.description | <code>string</code> | Description (required) |
+| [params.chart] | <code>object</code> | The chart |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const copy = await api.admin.orgchart.saveAs({ orgId, id, name: 'Organograma v2', description: 'v2' }, session);
+```
+<a name="AdminOrgChart+setStatus"></a>
+
+### adminOrgChart.setStatus(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Change the status of an organization chart (see status; PUBLISHED = 4 makes it the organization's chart)
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| params.status | <code>number</code> | Status (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgchart.setStatus({ orgId, id, status: api.admin.orgchart.status.PUBLISHED }, session);
+```
+<a name="AdminOrgChart+remove"></a>
+
+### adminOrgChart.remove(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove an organization chart
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgchart.remove({ orgId, id }, session);
+```
+<a name="AdminOrgChart+syncUsers"></a>
+
+### adminOrgChart.syncUsers(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Synchronize the users' groups with an organization chart
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgchart.syncUsers({ orgId, id }, session);
+```
+<a name="AdminOrgChart+updateTasks"></a>
+
+### adminOrgChart.updateTasks(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Apply group changes of an organization chart to the open tasks (actions as the admin page sends them)
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| params.actions | <code>array</code> | Actions (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgchart.updateTasks({ orgId, id, actions }, session);
+```
+<a name="AdminOrgChart+getGroups"></a>
+
+### adminOrgChart.getGroups(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The groups of the organization's published chart
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const groups = await api.admin.orgchart.getGroups({ orgId }, session);
+```
+<a name="AdminOrgChart+getGroupsAndRoles"></a>
+
+### adminOrgChart.getGroupsAndRoles(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The groups of the organization with their roles
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const groups = await api.admin.orgchart.getGroupsAndRoles({ orgId }, session);
+```
+<a name="AdminOrgChart+saveGroupsAndRoles"></a>
+
+### adminOrgChart.saveGroupsAndRoles(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Save the roles of the organization's groups
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.groups | <code>array</code> | Groups with their roles (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgchart.saveGroupsAndRoles({ orgId, groups }, session);
+```
+<a name="AdminOrgChart+getMembers"></a>
+
+### adminOrgChart.getMembers(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The members of a group of a chart (paged, with an optional search)
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| params.groupId | <code>string</code> | Group id (the chart node id) (required) |
+| [params.page] | <code>number</code> | Page |
+| [params.perPage] | <code>number</code> | Items per page |
+| [params.search] | <code>string</code> | Search text |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const members = await api.admin.orgchart.getMembers({ orgId, id, groupId, page: 0, perPage: 50 }, session);
+```
+<a name="AdminOrgChart+addMember"></a>
+
+### adminOrgChart.addMember(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Add a user to a group of a chart
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| params.groupId | <code>string</code> | Group id (required) |
+| params.userId | <code>string</code> | User id (required) |
+| [params.order] | <code>number</code> | Order |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgchart.addMember({ orgId, id, groupId, userId }, session);
+```
+<a name="AdminOrgChart+removeMember"></a>
+
+### adminOrgChart.removeMember(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove a user from a group of a chart
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| params.groupId | <code>string</code> | Group id (required) |
+| params.userId | <code>string</code> | User id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgchart.removeMember({ orgId, id, groupId, userId }, session);
+```
+<a name="AdminOrgChart+setBoss"></a>
+
+### adminOrgChart.setBoss(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Set the boss of a group of a chart
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| params.groupId | <code>string</code> | Group id (required) |
+| params.userId | <code>string</code> | User id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgchart.setBoss({ orgId, id, groupId, userId }, session);
+```
+<a name="AdminOrgChart+reorderMembers"></a>
+
+### adminOrgChart.reorderMembers(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Reorder the members of a group of a chart
+
+**Kind**: instance method of [<code>AdminOrgChart</code>](#AdminOrgChart)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Chart id (required) |
+| params.groupId | <code>string</code> | Group id (required) |
+| params.userIds | <code>string</code> | User ids in the new order (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgchart.reorderMembers({ orgId, id, groupId, userIds }, session);
+```
+<a name="AdminOrgProcesses"></a>
+
+## AdminOrgProcesses
+Process definitions (org processes) of an organization (admin: the session needs the organization's BPM permission)
+
+**Kind**: global class  
+
+* [AdminOrgProcesses](#AdminOrgProcesses)
+    * [.find(params, session)](#AdminOrgProcesses+find) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.findByName(params, session)](#AdminOrgProcesses+findByName) ⇒ <code>Promise.&lt;(object\|null)&gt;</code>
+    * [.findById(params, session)](#AdminOrgProcesses+findById) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.create(params, session)](#AdminOrgProcesses+create) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.update(params, session)](#AdminOrgProcesses+update) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.remove(params, session)](#AdminOrgProcesses+remove) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.removeSelected(params, session)](#AdminOrgProcesses+removeSelected) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.validate(params, session)](#AdminOrgProcesses+validate) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.lists(params, session)](#AdminOrgProcesses+lists) ⇒ <code>Promise.&lt;object&gt;</code>
+
+<a name="AdminOrgProcesses+find"></a>
+
+### adminOrgProcesses.find(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The process definitions (org processes) of an organization. Filters go at the top level of the body, as the Site reads them.
+
+**Kind**: instance method of [<code>AdminOrgProcesses</code>](#AdminOrgProcesses)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| [params.query] | <code>object</code> | Filter by fields (e.g. { name }) |
+| [params.sort] | <code>object</code> | Sort (default { name: 1 }) |
+| [params.project] | <code>object</code> | Fields to return (e.g. { name: 1, description: 1 }; the definitions are large) |
+| [params.page] | <code>number</code> | Page (default 0) |
+| [params.perPage] | <code>number</code> | Items per page (default 200) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const processes = await api.admin.orgprocesses.find({ orgId, project: { name: 1 } }, session);
+```
+<a name="AdminOrgProcesses+findByName"></a>
+
+### adminOrgProcesses.findByName(params, session) ⇒ <code>Promise.&lt;(object\|null)&gt;</code>
+One process definition by its exact name, or null
+
+**Kind**: instance method of [<code>AdminOrgProcesses</code>](#AdminOrgProcesses)  
+**Returns**: <code>Promise.&lt;(object\|null)&gt;</code> - the definition or null  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.name | <code>string</code> | Name (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const proc = await api.admin.orgprocesses.findByName({ orgId, name: 'Atendimento' }, session);
+```
+<a name="AdminOrgProcesses+findById"></a>
+
+### adminOrgProcesses.findById(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+One process definition
+
+**Kind**: instance method of [<code>AdminOrgProcesses</code>](#AdminOrgProcesses)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Org process id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const proc = await api.admin.orgprocesses.findById({ orgId, id }, session);
+```
+<a name="AdminOrgProcesses+create"></a>
+
+### adminOrgProcesses.create(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Create a process definition (the route takes only name, description and extraInfo; the definition itself is set by update)
+
+**Kind**: instance method of [<code>AdminOrgProcesses</code>](#AdminOrgProcesses)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.name | <code>string</code> | Name (required) |
+| [params.description] | <code>string</code> | Description |
+| [params.extraInfo] | <code>object</code> | Extra information |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const proc = await api.admin.orgprocesses.create({ orgId, name: 'Atendimento' }, session);
+```
+<a name="AdminOrgProcesses+update"></a>
+
+### adminOrgProcesses.update(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Update a process definition (any of its fields, as the process designer saves them)
+
+**Kind**: instance method of [<code>AdminOrgProcesses</code>](#AdminOrgProcesses)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Org process id (required) |
+| params.data | <code>object</code> | Fields to update (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgprocesses.update({ orgId, id, data: { description: 'Novo' } }, session);
+```
+<a name="AdminOrgProcesses+remove"></a>
+
+### adminOrgProcesses.remove(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove a process definition
+
+**Kind**: instance method of [<code>AdminOrgProcesses</code>](#AdminOrgProcesses)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Org process id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgprocesses.remove({ orgId, id }, session);
+```
+<a name="AdminOrgProcesses+removeSelected"></a>
+
+### adminOrgProcesses.removeSelected(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove the process instances of the given ids (validating: only the validation runs)
+
+**Kind**: instance method of [<code>AdminOrgProcesses</code>](#AdminOrgProcesses)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.ids | <code>string</code> | Ids (required) |
+| params.validating | <code>boolean</code> | Only the validation runs (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.orgprocesses.removeSelected({ orgId, ids, validating: false }, session);
+```
+<a name="AdminOrgProcesses+validate"></a>
+
+### adminOrgProcesses.validate(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Validate a process definition (the designer's check)
+
+**Kind**: instance method of [<code>AdminOrgProcesses</code>](#AdminOrgProcesses)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Org process id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const result = await api.admin.orgprocesses.validate({ orgId, id }, session);
+```
+<a name="AdminOrgProcesses+lists"></a>
+
+### adminOrgProcesses.lists(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The lists the process admin page uses (groups, doc types, forms...)
+
+**Kind**: instance method of [<code>AdminOrgProcesses</code>](#AdminOrgProcesses)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const lists = await api.admin.orgprocesses.lists({ orgId }, session);
 ```
 <a name="AdminPlugin"></a>
 
@@ -2844,6 +3739,7 @@ Class for documents, permission user
     * [.uploadDocumentS3(params)](#Documents+uploadDocumentS3) ⇒ <code>Promise.&lt;boolean&gt;</code>
     * [.checkPrimaryKeys(params, session)](#Documents+checkPrimaryKeys) ⇒ <code>Promise.&lt;array&gt;</code> \| <code>array.&lt;string&gt;</code>
     * [.searchDocuments(params, session)](#Documents+searchDocuments) ⇒ <code>promise</code> \| <code>number</code> \| <code>array.&lt;object&gt;</code> \| <code>number</code> \| <code>number</code>
+    * [.getContent(params, session)](#Documents+getContent) ⇒ <code>Promise.&lt;object&gt;</code>
     * [.searchDocumentsFacets(params, session)](#Documents+searchDocumentsFacets) ⇒ <code>promise.&lt;object&gt;</code>
     * [.exportExcelForAllPages(params, session)](#Documents+exportExcelForAllPages) ⇒ <code>promise</code>
     * [.exportWmsExcelForAllPages(params, session)](#Documents+exportWmsExcelForAllPages) ⇒ <code>promise</code>
@@ -3367,6 +4263,28 @@ const params = {
 };
 const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 const retSearch = await api.user.document.searchDocuments(params, session);
+```
+<a name="Documents+getContent"></a>
+
+### documents.getContent(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The text content of a document (what the OCR or the upload wrote), read with the session
+  (the organization's ECM permission); the organization is the session's
+
+**Kind**: instance method of [<code>Documents</code>](#Documents)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the content ({} when the document has none)  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (_id database) (required) |
+| params.id | <code>string</code> | Document id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const content = await api.user.document.getContent({ orgId, id: docId }, session);
 ```
 <a name="Documents+searchDocumentsFacets"></a>
 
@@ -4603,6 +5521,7 @@ Class for organizations, permission user
     * [.createConnectorToken(params, session)](#Organization+createConnectorToken) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code>
     * [.removeConnectorToken(token, session)](#Organization+removeConnectorToken) ⇒ <code>Promise.&lt;object&gt;</code>
     * [.findById(orgId, session)](#Organization+findById)
+    * [.getList(orgId, id, session)](#Organization+getList)
     * [.idCardExist(idcard, session)](#Organization+idCardExist)
     * [.upsertAvatar(params, session)](#Organization+upsertAvatar) ⇒ <code>Promise</code>
     * [.removeAvatar(session)](#Organization+removeAvatar) ⇒ <code>Promise</code>
@@ -4745,6 +5664,25 @@ const api = new API();
 const orgId = '80443245000122';
 const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 await api.user.organization.findById(idCard, session);
+```
+<a name="Organization+getList"></a>
+
+### organization.getList(orgId, id, session)
+One list of the organization (its items), as any user of the organization reads it
+
+**Kind**: instance method of [<code>Organization</code>](#Organization)  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| orgId | <code>string</code> | Organization id (_id database) |
+| id | <code>string</code> | List id |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const list = await api.user.organization.getList(orgId, listId, session);
 ```
 <a name="Organization+idCardExist"></a>
 

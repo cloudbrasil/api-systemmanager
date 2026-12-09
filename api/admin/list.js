@@ -342,6 +342,64 @@ class AdminLists {
       throw ex;
     }
   }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The names and ids of every list of an organization (sorted by name)
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<Array<{_id: string, name: string}>>} the lists, names only
+   * @public
+   * @async
+   * @example
+   *
+   * const lists = await api.admin.list.names({ orgId }, session);
+   */
+  async names(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi.assert(params, Joi.object().required());
+      Joi.assert(params.orgId, Joi.string().required(), 'Organization id');
+      Joi.assert(session, Joi.string().required(), 'Session, token JWT');
+      const { orgId } = params;
+      const apiCall = self._client.get(`/admin/organizations/${orgId}/orgtags/list`, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description One list of an organization by its exact name, with its items
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.name List name (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the Site's answer
+   * @public
+   * @async
+   * @example
+   *
+   * const list = await api.admin.list.findByName({ orgId, name: 'Categorias' }, session);
+   */
+  async findByName(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi.assert(params, Joi.object().required());
+      Joi.assert(params.orgId, Joi.string().required(), 'Organization id');
+      Joi.assert(params.name, Joi.string().required(), 'List name');
+      Joi.assert(session, Joi.string().required(), 'Session, token JWT');
+      const { orgId, name } = params;
+      const apiCall = self._client.get(`/admin/organizations/${orgId}/orgtags/list/${encodeURIComponent(name)}`, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
 }
 
 export default AdminLists;

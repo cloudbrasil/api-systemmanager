@@ -52,6 +52,23 @@ class Documents {
 
   /**
    * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The query string of a search: the Site reads ix, is, dt, dd and bx as JSON strings, so an object or
+   *   array value is sent as JSON; strings, numbers and booleans go as they are (an already-stringified value is unchanged)
+   * @param {object} query The search query
+   * @return {URLSearchParams}
+   * @private
+   */
+  _searchQuery(query = {}) {
+    const out = {};
+    for (const [key, value] of Object.entries(query)) {
+      if (value === undefined || value === null) continue;
+      out[key] = typeof value === 'object' ? JSON.stringify(value) : value;
+    }
+    return new URLSearchParams(out);
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
    * @description Set header with new session
    * @param {string} session Session, token JWT
    * @return {object} header with new session
@@ -1023,11 +1040,45 @@ class Documents {
       Joi.assert(session, Joi.string().required(), 'Session token JWT');
 
       const {query, orgId} = params;
-      const searchParams = new URLSearchParams(query);
+      const searchParams = self._searchQuery(query);
       const queryString = searchParams.toString();
       const apiCall = self._client.get(`/organizations/${orgId}/documents/search?${queryString}`, self._setHeader(session));
 
       return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The text content of a document (what the OCR or the upload wrote), read with the session
+   *   (the organization's ECM permission); the organization is the session's
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (_id database) (required)
+   * @param {string} params.id Document id (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the content ({} when the document has none)
+   * @public
+   * @async
+   * @example
+   *
+   * const content = await api.user.document.getContent({ orgId, id: docId }, session);
+   */
+  async getContent(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi.assert(params, Joi.object().required());
+      Joi.assert(params.orgId, Joi.string().required(), 'Organization id (_id database)');
+      Joi.assert(params.id, Joi.string().required(), 'Document id');
+      Joi.assert(session, Joi.string().required(), 'Session token JWT');
+
+      const { orgId, id } = params;
+      const apiCall = self._client.get(`/organizations/${orgId}/documents/${id}/content`, self._setHeader(session));
+      const retData = self._returnData(await apiCall);
+      if (retData && retData.success === false) throw new Error(_.get(retData, 'error.message', 'content not read'));
+      return _.get(retData, 'content', {});
     } catch (ex) {
       throw ex;
     }
@@ -1069,7 +1120,7 @@ class Documents {
       Joi.assert(session, Joi.string().required(), 'Session token JWT');
 
       const {query, orgId} = params;
-      const queryString = new URLSearchParams(query).toString();
+      const queryString = self._searchQuery(query).toString();
       const apiCall = self._client.get(`/organizations/${orgId}/documents/search/facets?${queryString}`, self._setHeader(session));
 
       return self._returnData(await apiCall);
@@ -1108,7 +1159,7 @@ class Documents {
       Joi.assert(session, Joi.string().required(), 'Session token JWT');
 
       const {query, orgId} = params;
-      const searchParams = new URLSearchParams(query);
+      const searchParams = self._searchQuery(query);
       const queryString = searchParams.toString();
       const apiCall = self._client.get(`/organizations/${orgId}/documents/export/excel?${queryString}`, self._setHeader(session));
 
@@ -1148,7 +1199,7 @@ class Documents {
         Joi.assert(session, Joi.string().required(), 'Session token JWT');
 
         const {query, orgId} = params;
-        const searchParams = new URLSearchParams(query);
+        const searchParams = self._searchQuery(query);
         const queryString = searchParams.toString();
         const apiCall = self._client.get(`/organizations/${orgId}/documents/wms/export/excel?${queryString}`, self._setHeader(session));
 
@@ -1199,7 +1250,7 @@ class Documents {
 
     try {
       const {query, orgId, data} = params;
-      const searchParams = new URLSearchParams(query);
+      const searchParams = self._searchQuery(query);
       const queryString = searchParams.toString();
 
       const apiCall = self._client.post(`/organizations/${orgId}/documents/download/attachments?${queryString}`, data, self._setHeader(session));
@@ -1243,7 +1294,7 @@ class Documents {
       Joi.assert(session, Joi.string().required(), 'Session token JWT');
 
       const {query, orgId} = params;
-      const searchParams = new URLSearchParams(query);
+      const searchParams = self._searchQuery(query);
       const queryString = searchParams.toString();
       const apiCall = self._client.get(`/organizations/${orgId}/documents/search/direct?${queryString}`, self._setHeader(session));
 

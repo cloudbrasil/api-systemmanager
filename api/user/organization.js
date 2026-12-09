@@ -78,6 +78,33 @@ class Organization {
   }
 
   /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description One list of the organization (its items), as any user of the organization reads it
+   * @param {string} orgId Organization id (_id database)
+   * @param {string} id List id
+   * @param {string} session Session, token JWT
+   * @public
+   * @async
+   * @example
+   *
+   * const list = await api.user.organization.getList(orgId, listId, session);
+   */
+  async getList(orgId, id, session) {
+    const self = this;
+
+    try {
+      Joi.assert(orgId, Joi.string().required(), 'Organization id');
+      Joi.assert(id, Joi.string().required(), 'List id');
+      Joi.assert(session, Joi.string().required(), 'Session, token JWT');
+
+      const apiCall = self._client.get(`/organizations/${orgId}/lists/${id}`, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
    * @author Augusto Pissarra <abernardo.br@gmail.com>
    * @description Check if id card exist
    * @param {string} idcard Check if id card exist

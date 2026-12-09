@@ -58,6 +58,51 @@ async function main () {
   const rows = await api.admin.areapermissions.find({ orgId, areaId: made.areaId }, session);
   step('areapermissions add/update/findById/find', `${made.rowId}; ${JSON.stringify(rows).length} bytes listed`);
 
+  // organization structure: read the published chart and its groups; a group and a process definition made and removed
+  const chart = await api.admin.orgchart.findPublished({ orgId }, session);
+  if (!chart) throw new Error('no published chart');
+  const full = await api.admin.orgchart.findById({ orgId, id: chart._id }, session);
+  const node = ((full.chart && full.chart.flat) || []).find((n) => n.parent !== '#');
+  const members = node ? await api.admin.orgchart.getMembers({ orgId, id: chart._id, groupId: node.id, page: 0, perPage: 5 }, session) : null;
+  const ocGroups = await api.admin.orgchart.getGroups({ orgId }, session);
+  step('orgchart findPublished/findById/getMembers/getGroups', `${chart._id}; first group ${node ? 'found' : 'NONE'}; members ${members ? 'read' : '-'}; groups ${JSON.stringify(ocGroups).length} bytes`);
+  const regGroups = await api.admin.groups.find({ orgId }, session);
+  const g = await api.admin.groups.create({ orgId, name: `api-sm smoke ${Date.now()}` }, session);
+  made.groupId = g && (g._id || (g.group && g.group._id) || (g.data && g.data._id));
+  if (!made.groupId) throw new Error(`group create answered ${JSON.stringify(g).slice(0, 200)}`);
+  await api.admin.groups.update({ orgId, groupId: made.groupId, data: { description: 'smoke' } }, session);
+  step('groups find/create/update', `${JSON.stringify(regGroups).length} bytes listed; ${made.groupId}`);
+  const pname = `api-sm smoke ${Date.now()}`;
+  const proc = await api.admin.orgprocesses.create({ orgId, name: pname, description: 'smoke' }, session);
+  made.processId = proc && (proc._id || (proc.data && proc.data._id));
+  const procByName = await api.admin.orgprocesses.findByName({ orgId, name: pname }, session);
+  if (!made.processId && procByName) made.processId = procByName._id;
+  if (!made.processId || !procByName) throw new Error(`process create/findByName: ${JSON.stringify(proc).slice(0, 200)}`);
+  await api.admin.orgprocesses.findById({ orgId, id: made.processId }, session);
+  await api.admin.orgprocesses.update({ orgId, id: made.processId, data: { description: 'smoke 2' } }, session);
+  const lists = await api.admin.orgprocesses.lists({ orgId }, session);
+  step('orgprocesses create/findByName/findById/update/lists', `${made.processId}; lists ${Object.keys(lists || {}).join(',').slice(0, 80)}`);
+
+  // document search with the new encoding, scoped to the smoke area and type (empty, but the Site must parse it)
+  const areaName = (await api.admin.docareas.findById({ orgId, id: made.areaId }, session)).name;
+  const typeName = (await api.admin.doctypes.findById({ orgId, id: made.docTypeId }, session)).name;
+  const sq = { ain: areaName, din: typeName, p: 5, np: 0 };
+  const plain = await api.user.document.searchDocuments({ orgId, query: { ...sq, dt: { oper: '>=', value: '01/01/2020' }, s: 'RECENTS' } }, session);
+  step('documents search ain/din/dt/s', `answered ${JSON.stringify(plain).slice(0, 120)}`);
+  try {
+    const withIx = await api.user.document.searchDocuments({ orgId, query: { ...sq, ix: { ix: [['source_id', 'x', '=', 'string']] } } }, session);
+    step('documents search ix', `answered ${JSON.stringify(withIx).slice(0, 120)}`);
+  } catch (e) { step('documents search ix', `REFUSED ${e.message.slice(0, 160)}`); }
+  try {
+    const facets = await api.user.document.searchDocumentsFacets({ orgId, query: { ...sq, ff: 'source_id' } }, session);
+    step('documents facets', `answered ${JSON.stringify(facets).slice(0, 120)}`);
+  } catch (e) { step('documents facets', `REFUSED ${e.message.slice(0, 160)}`); }
+
+  const listNames = await api.admin.list.names({ orgId }, session);
+  const first = Array.isArray(listNames) && listNames[0];
+  if (first) { await api.admin.list.findByName({ orgId, name: first.name }, session); await api.user.organization.getList(orgId, first._id, session); }
+  step('lists names/findByName/getList', `${Array.isArray(listNames) ? listNames.length : '?'} lists${first ? '; first read both ways' : ''}`);
+
   await cleanup(session, orgId);
   const out = await api.login.logout(session);
   step('logout', String(out));
@@ -65,6 +110,8 @@ async function main () {
 
 async function cleanup (session, orgId) {
   if (process.env.SM_LEFTOVER_DOCTYPE) { await api.admin.doctypes.remove({ orgId, id: process.env.SM_LEFTOVER_DOCTYPE }, session); step('leftover doctype removed', process.env.SM_LEFTOVER_DOCTYPE); }
+  if (made.processId) { await api.admin.orgprocesses.remove({ orgId, id: made.processId }, session); step('orgprocesses.remove'); }
+  if (made.groupId) { await api.admin.groups.remove({ orgId, groupId: made.groupId }, session); step('groups.remove'); }
   if (made.rowId) { await api.admin.areapermissions.remove({ orgId, areaId: made.areaId, id: made.rowId }, session); step('areapermissions.remove'); }
   if (made.areaId) { await api.admin.docareas.remove({ orgId, id: made.areaId }, session); step('docareas.remove'); }
   if (made.docTypeId) { await api.admin.doctypes.remove({ orgId, id: made.docTypeId }, session); step('doctypes.remove'); }
