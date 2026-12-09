@@ -211,6 +211,50 @@ class External {
     }
   }
 
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Call a plugin of an organization through its integration (POST /app/connectors), with no
+   *  session: either the organization id, its secret key (api.admin.organizations.secretKey) and the plugin
+   *  name, or a connector token (api.admin.organizations.createConnectorToken). The plugin receives the payload.
+   * @param {object} params Parameters
+   * @param {string} [params.orgId] Organization id (with secretKey and plugin)
+   * @param {string} [params.secretKey] The organization's secret key
+   * @param {string} [params.plugin] The plugin name
+   * @param {string} [params.token] A connector token (instead of the three above)
+   * @param {object} [params.payload={}] What the plugin receives
+   * @return {Promise<object>} the plugin's answer
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API({ uri: 'https://myndware.io' });
+   * const result = await api.external.connector({ orgId, secretKey, plugin: '[APP] MyPlugin', payload: { hello: 'world' } });
+   */
+  async connector(params = {}) {
+    const self = this;
+
+    try {
+      Joi.assert(params, Joi.object().required());
+      Joi.assert(params.orgId, Joi.string(), 'Organization id');
+      Joi.assert(params.secretKey, Joi.string(), 'The organization secret key');
+      Joi.assert(params.plugin, Joi.string(), 'The plugin name');
+      Joi.assert(params.token, Joi.string(), 'A connector token');
+      Joi.assert(params.payload, Joi.object(), 'What the plugin receives');
+
+      const { orgId, secretKey, plugin, token, payload = {} } = params;
+      if (!token && !(orgId && secretKey && plugin)) {
+        throw Boom.badRequest('Give a connector token, or orgId, secretKey and plugin');
+      }
+      const apiCall = token
+        ? self._client.post(`/app/connectors?d=${encodeURIComponent(token)}`, payload)
+        : self._client.post('/app/connectors', payload, { headers: { orgid: orgId, 'api-key': secretKey, plugin } });
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
 }
 
 export default External;

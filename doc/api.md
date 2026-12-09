@@ -1,6 +1,12 @@
 ## Classes
 
 <dl>
+<dt><a href="#AdminAreaPermissions">AdminAreaPermissions</a></dt>
+<dd><p>Access rows of a document area: who (a user or a group) may do what (a, c, r, u, d, download, link, process, attach) on which document type</p>
+</dd>
+<dt><a href="#AdminDocAreas">AdminDocAreas</a></dt>
+<dd><p>Document areas of an organization (admin: the session needs the organization&#39;s ECM permission)</p>
+</dd>
 <dt><a href="#AdminDocuments">AdminDocuments</a></dt>
 <dd><p>Admin Class for documents, permission admin</p>
 </dd>
@@ -131,6 +137,347 @@
 </dd>
 </dl>
 
+<a name="AdminAreaPermissions"></a>
+
+## AdminAreaPermissions
+Access rows of a document area: who (a user or a group) may do what (a, c, r, u, d, download, link, process, attach) on which document type
+
+**Kind**: global class  
+
+* [AdminAreaPermissions](#AdminAreaPermissions)
+    * [.find(params, session)](#AdminAreaPermissions+find) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.findById(params, session)](#AdminAreaPermissions+findById) ⇒ <code>Promise.&lt;(object\|null)&gt;</code>
+    * [.add(params, session)](#AdminAreaPermissions+add) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.update(params, session)](#AdminAreaPermissions+update) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.updateOrders(params, session)](#AdminAreaPermissions+updateOrders) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.remove(params, session)](#AdminAreaPermissions+remove) ⇒ <code>Promise.&lt;object&gt;</code>
+
+<a name="AdminAreaPermissions+find"></a>
+
+### adminAreaPermissions.find(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The access rows of a document area
+
+**Kind**: instance method of [<code>AdminAreaPermissions</code>](#AdminAreaPermissions)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's list answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| params | <code>object</code> |  | Parameters |
+| params.orgId | <code>string</code> |  | Organization id (required) |
+| params.areaId | <code>string</code> |  | Area id (required) |
+| [params.query] | <code>object</code> |  | Filter by fields, sent at the top level of the body as the Site reads it (e.g. { groupId }) |
+| [params.sort] | <code>object</code> | <code>{ order: 1 }</code> | Sort |
+| [params.page] | <code>number</code> | <code>0</code> | Page |
+| [params.perPage] | <code>number</code> | <code>200</code> | Items per page |
+| session | <code>string</code> |  | Session, token JWT |
+
+**Example**  
+```js
+const rows = await api.admin.areapermissions.find({ orgId, areaId }, session);
+```
+<a name="AdminAreaPermissions+findById"></a>
+
+### adminAreaPermissions.findById(params, session) ⇒ <code>Promise.&lt;(object\|null)&gt;</code>
+One access row
+
+**Kind**: instance method of [<code>AdminAreaPermissions</code>](#AdminAreaPermissions)  
+**Returns**: <code>Promise.&lt;(object\|null)&gt;</code> - the row, or null  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.areaId | <code>string</code> | Area id (required) |
+| params.id | <code>string</code> | Access row id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const row = await api.admin.areapermissions.findById({ orgId, areaId, id }, session);
+```
+<a name="AdminAreaPermissions+add"></a>
+
+### adminAreaPermissions.add(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Add an access row for a user or a group (the Site creates it with no access; set the access,
+ the document type and the rest with update). A row needs exactly one of userId or groupId.
+
+**Kind**: instance method of [<code>AdminAreaPermissions</code>](#AdminAreaPermissions)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the created row  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.areaId | <code>string</code> | Area id (required) |
+| [params.userId] | <code>string</code> | User id |
+| [params.groupId] | <code>string</code> | Group id |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const row = await api.admin.areapermissions.add({ orgId, areaId, groupId }, session);
+```
+<a name="AdminAreaPermissions+update"></a>
+
+### adminAreaPermissions.update(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Update an access row: its access ({ a, c, r, u, d, download, link, process, attach }), the
+ document type it applies to (docTypeId), categories, tags, fields or status
+
+**Kind**: instance method of [<code>AdminAreaPermissions</code>](#AdminAreaPermissions)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.areaId | <code>string</code> | Area id (required) |
+| params.id | <code>string</code> | Access row id (required) |
+| params.data | <code>object</code> | Fields to update (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.areapermissions.update({ orgId, areaId, id, data: { docTypeId, access: { c: true, r: true, u: true, d: true } } }, session);
+```
+<a name="AdminAreaPermissions+updateOrders"></a>
+
+### adminAreaPermissions.updateOrders(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Reorder the access rows of an area
+
+**Kind**: instance method of [<code>AdminAreaPermissions</code>](#AdminAreaPermissions)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer ({ success })  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.areaId | <code>string</code> | Area id (required) |
+| params.orders | <code>array.&lt;object&gt;</code> | The new order, as the admin page sends it (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.areapermissions.updateOrders({ orgId, areaId, orders: [{ _id: rowA, order: 0 }, { _id: rowB, order: 1 }] }, session);
+```
+<a name="AdminAreaPermissions+remove"></a>
+
+### adminAreaPermissions.remove(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove an access row
+
+**Kind**: instance method of [<code>AdminAreaPermissions</code>](#AdminAreaPermissions)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.areaId | <code>string</code> | Area id (required) |
+| params.id | <code>string</code> | Access row id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.areapermissions.remove({ orgId, areaId, id }, session);
+```
+<a name="AdminDocAreas"></a>
+
+## AdminDocAreas
+Document areas of an organization (admin: the session needs the organization's ECM permission)
+
+**Kind**: global class  
+
+* [AdminDocAreas](#AdminDocAreas)
+    * [.status](#AdminDocAreas+status) ⇒ <code>object</code>
+    * [.find(params, session)](#AdminDocAreas+find) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.findByName(params, session)](#AdminDocAreas+findByName) ⇒ <code>Promise.&lt;(object\|null)&gt;</code>
+    * [.findById(params, session)](#AdminDocAreas+findById) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.create(params, session)](#AdminDocAreas+create) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.update(params, session)](#AdminDocAreas+update) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.remove(params, session)](#AdminDocAreas+remove) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.clean(params, session)](#AdminDocAreas+clean) ⇒ <code>Promise.&lt;object&gt;</code>
+
+<a name="AdminDocAreas+status"></a>
+
+### adminDocAreas.status ⇒ <code>object</code>
+The status of a document area (the Site's docareasStatus)
+
+**Kind**: instance property of [<code>AdminDocAreas</code>](#AdminDocAreas)  
+**Returns**: <code>object</code> - { CREATED: 1, IN_REVIEW: 2, APPROVED: 3, REJECTED: 4, BLOCKED: 5, UNPUBLISHED: 6, CLOSED: 7 }  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+<a name="AdminDocAreas+find"></a>
+
+### adminDocAreas.find(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The document areas of an organization (the admin page's list)
+
+**Kind**: instance method of [<code>AdminDocAreas</code>](#AdminDocAreas)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's list answer (items and count)  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| params | <code>object</code> |  | Parameters |
+| params.orgId | <code>string</code> |  | Organization id (required) |
+| [params.query] | <code>object</code> |  | Filter by fields, sent at the top level of the body as the Site reads it (e.g. { name: 'Suporte' }) |
+| [params.sort] | <code>object</code> | <code>{ name: 1 }</code> | Sort |
+| [params.project] | <code>object</code> |  | Fields to return (e.g. { name: 1, associatedDocTypes: 1 }) |
+| [params.page] | <code>number</code> | <code>0</code> | Page |
+| [params.perPage] | <code>number</code> | <code>200</code> | Items per page |
+| session | <code>string</code> |  | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const areas = await api.admin.docareas.find({ orgId: '5edd11c46b6ce9729c2c297c' }, session);
+```
+<a name="AdminDocAreas+findByName"></a>
+
+### adminDocAreas.findByName(params, session) ⇒ <code>Promise.&lt;(object\|null)&gt;</code>
+One document area by its exact name, or null (an integration finds what it created before
+ creating it again)
+
+**Kind**: instance method of [<code>AdminDocAreas</code>](#AdminDocAreas)  
+**Returns**: <code>Promise.&lt;(object\|null)&gt;</code> - the area or null  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.name | <code>string</code> | Area name (required, exact, case sensitive) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const area = await api.admin.docareas.findByName({ orgId, name: 'MyMynd Suporte' }, session);
+```
+<a name="AdminDocAreas+findById"></a>
+
+### adminDocAreas.findById(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+One document area by id
+
+**Kind**: instance method of [<code>AdminDocAreas</code>](#AdminDocAreas)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the area  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Area id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const area = await api.admin.docareas.findById({ orgId, id }, session);
+```
+<a name="AdminDocAreas+create"></a>
+
+### adminDocAreas.create(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Create a document area
+
+**Kind**: instance method of [<code>AdminDocAreas</code>](#AdminDocAreas)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the created area  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| params | <code>object</code> |  | Parameters |
+| params.orgId | <code>string</code> |  | Organization id (required) |
+| params.name | <code>string</code> |  | Name (required) |
+| params.description | <code>string</code> |  | Description (required) |
+| [params.size] | <code>number</code> | <code>50</code> | Size in MB (at least 50) |
+| [params.status] | <code>number</code> | <code>1</code> | Status (see status; default CREATED, the Site's default) |
+| [params.enforceAccess] | <code>boolean</code> |  | Enforce the area's access rows on its documents |
+| [params.associatedDocTypes] | <code>array.&lt;string&gt;</code> |  | Document type ids of the area (set by an update after the creation) |
+| session | <code>string</code> |  | Session, token JWT |
+
+**Example**  
+```js
+const area = await api.admin.docareas.create({ orgId, name: 'MyMynd Suporte', description: 'Suporte', associatedDocTypes: [docTypeId] }, session);
+```
+<a name="AdminDocAreas+update"></a>
+
+### adminDocAreas.update(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Update a document area (name, description, size, status, enforceAccess, associatedDocTypes...)
+
+**Kind**: instance method of [<code>AdminDocAreas</code>](#AdminDocAreas)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Area id (required) |
+| params.data | <code>object</code> | Fields to update (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.docareas.update({ orgId, id, data: { associatedDocTypes: [docTypeA, docTypeB] } }, session);
+```
+<a name="AdminDocAreas+remove"></a>
+
+### adminDocAreas.remove(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove a document area
+
+**Kind**: instance method of [<code>AdminDocAreas</code>](#AdminDocAreas)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Area id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.docareas.remove({ orgId, id }, session);
+```
+<a name="AdminDocAreas+clean"></a>
+
+### adminDocAreas.clean(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove every document of a document area (the area stays). Irreversible.
+
+**Kind**: instance method of [<code>AdminDocAreas</code>](#AdminDocAreas)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer ({ success })  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Area id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+await api.admin.docareas.clean({ orgId, id }, session);
+```
 <a name="AdminDocuments"></a>
 
 ## AdminDocuments
@@ -917,6 +1264,9 @@ Class for organizations, permission user
 * [Organization](#Organization)
     * [.upsertAvatar(params, session)](#Organization+upsertAvatar) ⇒ <code>Promise</code>
     * [.removeAvatar(session)](#Organization+removeAvatar) ⇒ <code>Promise</code>
+    * [.secretKey(orgId, session)](#Organization+secretKey) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code>
+    * [.createConnectorToken(params, session)](#Organization+createConnectorToken) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code>
+    * [.removeConnectorToken(token, session)](#Organization+removeConnectorToken) ⇒ <code>Promise.&lt;object&gt;</code>
     * [.findById(orgId, session)](#Organization+findById)
     * [.idCardExist(idcard, session)](#Organization+idCardExist)
     * [.upsertAvatar(params, session)](#Organization+upsertAvatar) ⇒ <code>Promise</code>
@@ -973,6 +1323,71 @@ const api = new API();
 const orgId = '5dadd01dc4af3941d42f8c5c';
 const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 await api.admin.organizations.removeAvatar(orgId, session);
+```
+<a name="Organization+secretKey"></a>
+
+### organization.secretKey(orgId, session) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code>
+The secret key of the organization's integration (the "Secret Key" of the Integration panel):
+ the organization's integration key, encrypted by the Site. It is the api-key header of the calls to the
+ organization's plugins (see api.external.connector). The Site does not store it: every call encrypts again.
+
+**Kind**: instance method of [<code>Organization</code>](#Organization)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - data<code>string</code> - data.secretKey The secret key  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| orgId | <code>string</code> | Organization id |
+| session | <code>string</code> | Session, token JWT (a superuser of the platform) |
+
+**Example**  
+```js
+const { secretKey } = await api.admin.organizations.secretKey(orgId, session);
+```
+<a name="Organization+createConnectorToken"></a>
+
+### organization.createConnectorToken(params, session) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code>
+Create a connector token (a "Token" of the Integration panel): the Site keeps { o: orgId,
+ k: the integration key, p: the plugin, ...extra } and answers the id of that record, which a caller sends as
+ ?d=<token> to /app/connectors instead of the headers.
+
+**Kind**: instance method of [<code>Organization</code>](#Organization)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - data<code>string</code> - data.secretKey The token  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.apiKey | <code>string</code> | The organization's integration key (required) |
+| params.plugin | <code>string</code> | The plugin the token runs (required) |
+| [params.extra] | <code>object</code> | Further fields kept with the token |
+| session | <code>string</code> | Session, token JWT (a superuser of the platform) |
+
+**Example**  
+```js
+const { secretKey: token } = await api.admin.organizations.createConnectorToken({ orgId, apiKey, plugin: '[CONNECTOR] Ingest' }, session);
+```
+<a name="Organization+removeConnectorToken"></a>
+
+### organization.removeConnectorToken(token, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove a connector token (it stops working at once)
+
+**Kind**: instance method of [<code>Organization</code>](#Organization)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| token | <code>string</code> | The token (the id createConnectorToken answered) |
+| session | <code>string</code> | Session, token JWT (a superuser of the platform) |
+
+**Example**  
+```js
+await api.admin.organizations.removeConnectorToken(token, session);
 ```
 <a name="Organization+findById"></a>
 
@@ -4184,6 +4599,9 @@ Class for organizations, permission user
 * [Organization](#Organization)
     * [.upsertAvatar(params, session)](#Organization+upsertAvatar) ⇒ <code>Promise</code>
     * [.removeAvatar(session)](#Organization+removeAvatar) ⇒ <code>Promise</code>
+    * [.secretKey(orgId, session)](#Organization+secretKey) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code>
+    * [.createConnectorToken(params, session)](#Organization+createConnectorToken) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code>
+    * [.removeConnectorToken(token, session)](#Organization+removeConnectorToken) ⇒ <code>Promise.&lt;object&gt;</code>
     * [.findById(orgId, session)](#Organization+findById)
     * [.idCardExist(idcard, session)](#Organization+idCardExist)
     * [.upsertAvatar(params, session)](#Organization+upsertAvatar) ⇒ <code>Promise</code>
@@ -4240,6 +4658,71 @@ const api = new API();
 const orgId = '5dadd01dc4af3941d42f8c5c';
 const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 await api.admin.organizations.removeAvatar(orgId, session);
+```
+<a name="Organization+secretKey"></a>
+
+### organization.secretKey(orgId, session) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code>
+The secret key of the organization's integration (the "Secret Key" of the Integration panel):
+ the organization's integration key, encrypted by the Site. It is the api-key header of the calls to the
+ organization's plugins (see api.external.connector). The Site does not store it: every call encrypts again.
+
+**Kind**: instance method of [<code>Organization</code>](#Organization)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - data<code>string</code> - data.secretKey The secret key  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| orgId | <code>string</code> | Organization id |
+| session | <code>string</code> | Session, token JWT (a superuser of the platform) |
+
+**Example**  
+```js
+const { secretKey } = await api.admin.organizations.secretKey(orgId, session);
+```
+<a name="Organization+createConnectorToken"></a>
+
+### organization.createConnectorToken(params, session) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code>
+Create a connector token (a "Token" of the Integration panel): the Site keeps { o: orgId,
+ k: the integration key, p: the plugin, ...extra } and answers the id of that record, which a caller sends as
+ ?d=<token> to /app/connectors instead of the headers.
+
+**Kind**: instance method of [<code>Organization</code>](#Organization)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - data<code>string</code> - data.secretKey The token  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.apiKey | <code>string</code> | The organization's integration key (required) |
+| params.plugin | <code>string</code> | The plugin the token runs (required) |
+| [params.extra] | <code>object</code> | Further fields kept with the token |
+| session | <code>string</code> | Session, token JWT (a superuser of the platform) |
+
+**Example**  
+```js
+const { secretKey: token } = await api.admin.organizations.createConnectorToken({ orgId, apiKey, plugin: '[CONNECTOR] Ingest' }, session);
+```
+<a name="Organization+removeConnectorToken"></a>
+
+### organization.removeConnectorToken(token, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove a connector token (it stops working at once)
+
+**Kind**: instance method of [<code>Organization</code>](#Organization)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| token | <code>string</code> | The token (the id createConnectorToken answered) |
+| session | <code>string</code> | Session, token JWT (a superuser of the platform) |
+
+**Example**  
+```js
+await api.admin.organizations.removeConnectorToken(token, session);
 ```
 <a name="Organization+findById"></a>
 
@@ -5860,6 +6343,7 @@ Class for documents, permission user
     * [.getUploadDocumentSignedUrl(mime, authorization)](#External+getUploadDocumentSignedUrl) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code> \| <code>string</code> \| <code>string</code> \| <code>string</code>
     * [.getUploadDocumentsSignedUrl(docs, authorization)](#External+getUploadDocumentsSignedUrl) ⇒ <code>Promise.&lt;array&gt;</code> \| <code>string</code> \| <code>string</code> \| <code>string</code> \| <code>string</code>
     * [.handle(authorization, params)](#External+handle) ⇒ <code>Promise.&lt;boolean&gt;</code>
+    * [.connector(params)](#External+connector) ⇒ <code>Promise.&lt;object&gt;</code>
 
 <a name="External+context"></a>
 
@@ -5975,6 +6459,33 @@ const params = {
 };
 const success = await api.external.handle(params, authorization);
 ```
+<a name="External+connector"></a>
+
+### external.connector(params) ⇒ <code>Promise.&lt;object&gt;</code>
+Call a plugin of an organization through its integration (POST /app/connectors), with no
+ session: either the organization id, its secret key (api.admin.organizations.secretKey) and the plugin
+ name, or a connector token (api.admin.organizations.createConnectorToken). The plugin receives the payload.
+
+**Kind**: instance method of [<code>External</code>](#External)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the plugin's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| params | <code>object</code> |  | Parameters |
+| [params.orgId] | <code>string</code> |  | Organization id (with secretKey and plugin) |
+| [params.secretKey] | <code>string</code> |  | The organization's secret key |
+| [params.plugin] | <code>string</code> |  | The plugin name |
+| [params.token] | <code>string</code> |  | A connector token (instead of the three above) |
+| [params.payload] | <code>object</code> | <code>{}</code> | What the plugin receives |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API({ uri: 'https://myndware.io' });
+const result = await api.external.connector({ orgId, secretKey, plugin: '[APP] MyPlugin', payload: { hello: 'world' } });
+```
 <a name="Login"></a>
 
 ## Login
@@ -5988,6 +6499,7 @@ Login manager
     * [.apiKey(apikey)](#Login+apiKey) ⇒ <code>promise.&lt;object&gt;</code> \| <code>object</code> \| <code>object</code>
     * [.userPass(params)](#Login+userPass) ⇒ <code>promise.&lt;object&gt;</code> \| <code>object</code> \| <code>object</code>
     * [.logout(session)](#Login+logout) ⇒ <code>promise.&lt;object&gt;</code> \| <code>boolean</code>
+    * [.logoutAll(session)](#Login+logoutAll) ⇒ <code>promise.&lt;boolean&gt;</code>
     * [.recover(username)](#Login+recover) ⇒ <code>promise.&lt;object&gt;</code> \| <code>boolean</code>
 
 <a name="Login+facebook"></a>
@@ -6122,6 +6634,27 @@ const api = new API(params);
 const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 const { success } = await api.login.logout(session);
 ```
+<a name="Login+logoutAll"></a>
+
+### login.logoutAll(session) ⇒ <code>promise.&lt;boolean&gt;</code>
+Logout the user from ALL its sessions (every token of the user stops working)
+
+**Kind**: instance method of [<code>Login</code>](#Login)  
+**Returns**: <code>promise.&lt;boolean&gt;</code> - true when the server dropped the sessions  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const success = await api.login.logoutAll(session);
+```
 <a name="Login+recover"></a>
 
 ### login.recover(username) ⇒ <code>promise.&lt;object&gt;</code> \| <code>boolean</code>
@@ -6151,6 +6684,12 @@ const { success } = await api.login.recover('myusername');
 Session manager of the API
 
 **Kind**: global class  
+
+* [Session](#Session)
+    * [.information(sessionId, suSessionId)](#Session+information) ⇒ <code>Promise</code>
+    * [.refresh(session)](#Session+refresh) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code> \| <code>object</code> \| <code>object</code>
+    * [.validate(session)](#Session+validate) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code> \| <code>string</code> \| <code>string</code> \| <code>array.&lt;number&gt;</code>
+
 <a name="Session+information"></a>
 
 ### session.information(sessionId, suSessionId) ⇒ <code>Promise</code>
@@ -6171,6 +6710,51 @@ const api = new API();
 const sessionId = 'eyJhbFVBBiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 const suSessionId = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 await api.session.information(sessionId, suSessionId);
+```
+<a name="Session+refresh"></a>
+
+### session.refresh(session) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code> \| <code>object</code> \| <code>object</code>
+Renew a session: the Site takes the current JWT (even an expired one, while its session still
+ lives on the server), answers a new JWT and drops the old one (the old token stops working at once).
+ Use it before the token expires; when it answers 401 the session is gone and the caller logs in again.
+
+**Kind**: instance method of [<code>Session</code>](#Session)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - data<code>string</code> - data.sessionId The NEW session (JWT token): use it in every later call<code>object</code> - data.sessionOptions The cookie options of the new session (ttl in milliseconds)<code>object</code> - data.user The session's user  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| session | <code>string</code> | The current session (JWT token) |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const { sessionId } = await api.session.refresh(session);
+```
+<a name="Session+validate"></a>
+
+### session.validate(session) ⇒ <code>Promise.&lt;object&gt;</code> \| <code>string</code> \| <code>string</code> \| <code>string</code> \| <code>array.&lt;number&gt;</code>
+Validate a session the way the platform's gateway does (the check NGiNX runs before Akamai):
+ who the session is, in which organization.
+
+**Kind**: instance method of [<code>Session</code>](#Session)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - data<code>string</code> - data.userId The user id<code>string</code> - data.orgId The organization id of the session<code>string</code> - data.country The user's language<code>array.&lt;number&gt;</code> - data.role The user's roles  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| session | <code>string</code> | The session (JWT token) |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const { userId, orgId } = await api.session.validate(session);
 ```
 <a name="MULTIPART_TYPES"></a>
 

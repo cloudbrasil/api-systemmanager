@@ -80,6 +80,77 @@ class Session {
       throw ex;
     }
   }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Renew a session: the Site takes the current JWT (even an expired one, while its session still
+   *  lives on the server), answers a new JWT and drops the old one (the old token stops working at once).
+   *  Use it before the token expires; when it answers 401 the session is gone and the caller logs in again.
+   * @param {string} session The current session (JWT token)
+   * @return {Promise<object>} data
+   * @return {string} data.sessionId The NEW session (JWT token): use it in every later call
+   * @return {object} data.sessionOptions The cookie options of the new session (ttl in milliseconds)
+   * @return {object} data.user The session's user
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const { sessionId } = await api.session.refresh(session);
+   */
+  async refresh(session) {
+    const self = this;
+
+    try {
+      Joi.assert(session, Joi.string().required(), 'The current session (JWT token)');
+
+      const apiCall = self._client.post('/session/refresh', {}, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Validate a session the way the platform's gateway does (the check NGiNX runs before Akamai):
+   *  who the session is, in which organization.
+   * @param {string} session The session (JWT token)
+   * @return {Promise<object>} data
+   * @return {string} data.userId The user id
+   * @return {string} data.orgId The organization id of the session
+   * @return {string} data.country The user's language
+   * @return {array<number>} data.role The user's roles
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const { userId, orgId } = await api.session.validate(session);
+   */
+  async validate(session) {
+    const self = this;
+
+    try {
+      Joi.assert(session, Joi.string().required(), 'The session (JWT token)');
+
+      const retData = await self._client.get('/session/validate', self._setHeader(session));
+      const headers = _.get(retData, 'headers', {});
+      const role = String(headers['x-user-role'] || '').split(',').filter(Boolean).map(Number);
+      return {
+        userId: headers['x-user-id'] || '',
+        orgId: headers['x-organization-id'] || '',
+        country: headers['x-country'] || '',
+        role
+      };
+    } catch (ex) {
+      throw ex;
+    }
+  }
 }
 
 export default Session;

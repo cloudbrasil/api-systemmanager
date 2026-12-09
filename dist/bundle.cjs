@@ -339,6 +339,77 @@ class Session {
       throw ex;
     }
   }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Renew a session: the Site takes the current JWT (even an expired one, while its session still
+   *  lives on the server), answers a new JWT and drops the old one (the old token stops working at once).
+   *  Use it before the token expires; when it answers 401 the session is gone and the caller logs in again.
+   * @param {string} session The current session (JWT token)
+   * @return {Promise<object>} data
+   * @return {string} data.sessionId The NEW session (JWT token): use it in every later call
+   * @return {object} data.sessionOptions The cookie options of the new session (ttl in milliseconds)
+   * @return {object} data.user The session's user
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const { sessionId } = await api.session.refresh(session);
+   */
+  async refresh(session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'The current session (JWT token)');
+
+      const apiCall = self._client.post('/session/refresh', {}, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Validate a session the way the platform's gateway does (the check NGiNX runs before Akamai):
+   *  who the session is, in which organization.
+   * @param {string} session The session (JWT token)
+   * @return {Promise<object>} data
+   * @return {string} data.userId The user id
+   * @return {string} data.orgId The organization id of the session
+   * @return {string} data.country The user's language
+   * @return {array<number>} data.role The user's roles
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const { userId, orgId } = await api.session.validate(session);
+   */
+  async validate(session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'The session (JWT token)');
+
+      const retData = await self._client.get('/session/validate', self._setHeader(session));
+      const headers = ___default["default"].get(retData, 'headers', {});
+      const role = String(headers['x-user-role'] || '').split(',').filter(Boolean).map(Number);
+      return {
+        userId: headers['x-user-id'] || '',
+        orgId: headers['x-organization-id'] || '',
+        country: headers['x-country'] || '',
+        role
+      };
+    } catch (ex) {
+      throw ex;
+    }
+  }
 }
 
 /**
@@ -565,6 +636,33 @@ class Login {
       Joi__default["default"].assert(session, Joi__default["default"].string().required());
 
       const apiCall = self._client.get('/logout', self._setHeader(session));
+      const { response = 'NOT_OK' } = self._returnData(await apiCall);
+      return response === 'OK';
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Logout the user from ALL its sessions (every token of the user stops working)
+   * @param {string} session Session, token JWT
+   * @return {promise<boolean>} true when the server dropped the sessions
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const success = await api.login.logoutAll(session);
+   */
+  async logoutAll(session) {
+    const self = this;
+    try {
+      Joi__default["default"].assert(session, Joi__default["default"].string().required());
+
+      const apiCall = self._client.get('/logout/sessions', self._setHeader(session));
       const { response = 'NOT_OK' } = self._returnData(await apiCall);
       return response === 'OK';
     } catch (ex) {
@@ -16383,6 +16481,160 @@ class AdminDocTypes {
         const apiCall = self._client.get(`/admin/organizations/${orgId}/orgdoctypes/${id}`, self._setHeader(session));
         return self._returnData(await apiCall);
     }
+
+    /**
+     * @author Myndware <augusto.pissarra@myndware.com>
+     * @description The document types of an organization (the admin page's list)
+     * @param {object} params Parameters
+     * @param {string} params.orgId Organization id (required)
+     * @param {object} [params.query] Filter by fields, sent at the top level of the body as the Site reads it (e.g. { name: 'Suporte · Artigo' })
+     * @param {object} [params.sort={ name: 1 }] Sort
+     * @param {object} [params.project] Fields to return
+     * @param {string} session Session, token JWT
+     * @return {Promise<object>} the Site's list answer
+     * @public
+     * @async
+     * @example
+     *
+     * const docTypes = await api.admin.doctypes.find({ orgId }, session);
+     */
+    async find(params, session) {
+        const self = this;
+        Joi__default["default"].assert(params, Joi__default["default"].object().required());
+        Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required());
+        Joi__default["default"].assert(session, Joi__default["default"].string().required());
+
+        const { orgId, query, sort = { name: 1 }, project } = params;
+        const payload = { ...(query || {}), sort };
+        if (project) payload.$project = project;
+        const apiCall = self._client.post(`/admin/organizations/${orgId}/orgdoctypes`, payload, self._setHeader(session));
+        return self._returnData(await apiCall);
+    }
+
+    /**
+     * @author Myndware <augusto.pissarra@myndware.com>
+     * @description One document type by its exact name, or null
+     * @param {object} params Parameters
+     * @param {string} params.orgId Organization id (required)
+     * @param {string} params.name Name (required, exact)
+     * @param {string} session Session, token JWT
+     * @return {Promise<object|null>} the document type or null
+     * @public
+     * @async
+     * @example
+     *
+     * const docType = await api.admin.doctypes.findByName({ orgId, name: 'Suporte · Artigo' }, session);
+     */
+    async findByName(params, session) {
+        const self = this;
+        Joi__default["default"].assert(params, Joi__default["default"].object().required());
+        Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required());
+        Joi__default["default"].assert(params.name, Joi__default["default"].string().required());
+        Joi__default["default"].assert(session, Joi__default["default"].string().required());
+
+        const retData = await self.find({ orgId: params.orgId, query: { name: params.name } }, session);
+        if (retData instanceof Error) throw retData;
+        const items = ___default["default"].isArray(retData) ? retData : ___default["default"].get(retData, 'items', ___default["default"].get(retData, 'docs', []));
+        return ___default["default"].find(items, (d) => d && d.name === params.name) || null;
+    }
+
+    /**
+     * @author Myndware <augusto.pissarra@myndware.com>
+     * @description Create a document type. The Site's create route takes only name, description and extraInfo;
+     *  every other field given (fields, aiModel, collectNLU, aiPrompt, aiOptions, ocrDocumentBackend,
+     *  createSearcheablePDF, lifeCycle...) is written by an update right after, in the same call.
+     *  A document added to a type with aiModel and collectNLU is sent to the AI (Akamai) agent named by aiModel.
+     * @param {object} params Parameters
+     * @param {string} params.orgId Organization id (required)
+     * @param {string} params.name Name (required)
+     * @param {string} params.description Description (required)
+     * @param {object} [params.extraInfo] Extra information
+     * @param {object} [params.data] Any other field of the document type, set after the creation
+     * @param {string} session Session, token JWT
+     * @return {Promise<object>} the document type
+     * @public
+     * @async
+     * @example
+     *
+     * const docType = await api.admin.doctypes.create({ orgId, name: 'Suporte · Artigo', description: 'Artigo da base', data: { aiModel: 'support-ingest', collectNLU: true } }, session);
+     */
+    async create(params, session) {
+        const self = this;
+        Joi__default["default"].assert(params, Joi__default["default"].object().required());
+        Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required());
+        Joi__default["default"].assert(params.name, Joi__default["default"].string().required());
+        Joi__default["default"].assert(params.description, Joi__default["default"].string().required());
+        Joi__default["default"].assert(params.extraInfo, Joi__default["default"].object());
+        Joi__default["default"].assert(params.data, Joi__default["default"].object());
+        Joi__default["default"].assert(session, Joi__default["default"].string().required());
+
+        const { orgId, name, description, extraInfo, data } = params;
+        const payload = { name, description };
+        if (extraInfo) payload.extraInfo = extraInfo;
+        const apiCall = self._client.put(`/admin/organizations/${orgId}/orgdoctypes`, payload, self._setHeader(session));
+        const docType = self._returnData(await apiCall);
+        if (docType instanceof Error) throw docType;
+        if (data && !___default["default"].isEmpty(data) && docType && docType._id) {
+            const updated = await self.update({ orgId, id: String(docType._id), data }, session);
+            if (updated instanceof Error) throw updated;
+            return { ...docType, ...data };
+        }
+        return docType;
+    }
+
+    /**
+     * @author Myndware <augusto.pissarra@myndware.com>
+     * @description Update a document type (any of its fields: name, description, fields, aiModel, collectNLU...)
+     * @param {object} params Parameters
+     * @param {string} params.orgId Organization id (required)
+     * @param {string} params.id Document type id (required)
+     * @param {object} params.data Fields to update (required)
+     * @param {string} session Session, token JWT
+     * @return {Promise<object>} the Site's answer
+     * @public
+     * @async
+     * @example
+     *
+     * await api.admin.doctypes.update({ orgId, id, data: { aiModel: 'support-ingest', collectNLU: true } }, session);
+     */
+    async update(params, session) {
+        const self = this;
+        Joi__default["default"].assert(params, Joi__default["default"].object().required());
+        Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required());
+        Joi__default["default"].assert(params.id, Joi__default["default"].string().required());
+        Joi__default["default"].assert(params.data, Joi__default["default"].object().required());
+        Joi__default["default"].assert(session, Joi__default["default"].string().required());
+
+        const { orgId, id, data } = params;
+        const apiCall = self._client.put(`/admin/organizations/${orgId}/orgdoctypes/${id}`, data, self._setHeader(session));
+        return self._returnData(await apiCall);
+    }
+
+    /**
+     * @author Myndware <augusto.pissarra@myndware.com>
+     * @description Remove a document type
+     * @param {object} params Parameters
+     * @param {string} params.orgId Organization id (required)
+     * @param {string} params.id Document type id (required)
+     * @param {string} session Session, token JWT
+     * @return {Promise<object>} the Site's answer
+     * @public
+     * @async
+     * @example
+     *
+     * await api.admin.doctypes.remove({ orgId, id }, session);
+     */
+    async remove(params, session) {
+        const self = this;
+        Joi__default["default"].assert(params, Joi__default["default"].object().required());
+        Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required());
+        Joi__default["default"].assert(params.id, Joi__default["default"].string().required());
+        Joi__default["default"].assert(session, Joi__default["default"].string().required());
+
+        const { orgId, id } = params;
+        const apiCall = self._client.delete(`/admin/organizations/${orgId}/orgdoctypes/${id}`, self._setHeader(session));
+        return self._returnData(await apiCall);
+    }
 }
 
 /**
@@ -16502,6 +16754,659 @@ class Organization {
       throw ex;
     }
   }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The secret key of the organization's integration (the "Secret Key" of the Integration panel):
+   *  the organization's integration key, encrypted by the Site. It is the api-key header of the calls to the
+   *  organization's plugins (see api.external.connector). The Site does not store it: every call encrypts again.
+   * @param {string} orgId Organization id
+   * @param {string} session Session, token JWT (a superuser of the platform)
+   * @return {Promise<object>} data
+   * @return {string} data.secretKey The secret key
+   * @public
+   * @async
+   * @example
+   *
+   * const { secretKey } = await api.admin.organizations.secretKey(orgId, session);
+   */
+  async secretKey(orgId, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const apiCall = self._client.get(`/admin/organizations/${orgId}/secretkey`, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Create a connector token (a "Token" of the Integration panel): the Site keeps { o: orgId,
+   *  k: the integration key, p: the plugin, ...extra } and answers the id of that record, which a caller sends as
+   *  ?d=<token> to /app/connectors instead of the headers.
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.apiKey The organization's integration key (required)
+   * @param {string} params.plugin The plugin the token runs (required)
+   * @param {object} [params.extra] Further fields kept with the token
+   * @param {string} session Session, token JWT (a superuser of the platform)
+   * @return {Promise<object>} data
+   * @return {string} data.secretKey The token
+   * @public
+   * @async
+   * @example
+   *
+   * const { secretKey: token } = await api.admin.organizations.createConnectorToken({ orgId, apiKey, plugin: '[CONNECTOR] Ingest' }, session);
+   */
+  async createConnectorToken(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.apiKey, Joi__default["default"].string().required(), 'The organization integration key');
+      Joi__default["default"].assert(params.plugin, Joi__default["default"].string().required(), 'The plugin');
+      Joi__default["default"].assert(params.extra, Joi__default["default"].object(), 'Further fields');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, apiKey, plugin, extra = {} } = params;
+      const data = { o: orgId, ...extra, p: plugin, k: apiKey };
+      const queryString = Object.entries(data).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&');
+      const apiCall = self._client.get(`/admin/organizations/query/secret?${queryString}`, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Remove a connector token (it stops working at once)
+   * @param {string} token The token (the id createConnectorToken answered)
+   * @param {string} session Session, token JWT (a superuser of the platform)
+   * @return {Promise<object>} the Site's answer
+   * @public
+   * @async
+   * @example
+   *
+   * await api.admin.organizations.removeConnectorToken(token, session);
+   */
+  async removeConnectorToken(token, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(token, Joi__default["default"].string().required(), 'The token');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const apiCall = self._client.delete(`/admin/organizations/query/token/${token}`, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+}
+
+/**
+ * @class Document areas of an organization (admin: the session needs the organization's ECM permission)
+ */
+class AdminDocAreas {
+  constructor(options) {
+    Joi__default["default"].assert(options, Joi__default["default"].object().required());
+    Joi__default["default"].assert(options.parent, Joi__default["default"].object().required());
+
+    const self = this;
+    self.parent = options.parent;
+    self._client = self.parent.dispatch.getClient();
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Get the return data and check for errors
+   * @param {object} retData Response HTTP
+   * @return {*}
+   * @private
+   */
+  _returnData(retData, def = {}) {
+    if (retData.status !== 200) {
+      throw Boom__default["default"].badRequest(___default["default"].get(retData, 'message', 'No error message reported!'))
+    } else {
+      return ___default["default"].get(retData, 'data', def);
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Set header with new session
+   * @param {string} session Session, token JWT
+   * @return {object} header with new session
+   * @private
+   */
+  _setHeader(session) {
+    return {
+      headers: {
+        Authorization: session,
+      }
+    };
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The status of a document area (the Site's docareasStatus)
+   * @return {object} { CREATED: 1, IN_REVIEW: 2, APPROVED: 3, REJECTED: 4, BLOCKED: 5, UNPUBLISHED: 6, CLOSED: 7 }
+   * @public
+   */
+  get status() {
+    return { CREATED: 1, IN_REVIEW: 2, APPROVED: 3, REJECTED: 4, BLOCKED: 5, UNPUBLISHED: 6, CLOSED: 7 };
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The document areas of an organization (the admin page's list)
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {object} [params.query] Filter by fields, sent at the top level of the body as the Site reads it (e.g. { name: 'Suporte' })
+   * @param {object} [params.sort={ name: 1 }] Sort
+   * @param {object} [params.project] Fields to return (e.g. { name: 1, associatedDocTypes: 1 })
+   * @param {number} [params.page=0] Page
+   * @param {number} [params.perPage=200] Items per page
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the Site's list answer (items and count)
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const areas = await api.admin.docareas.find({ orgId: '5edd11c46b6ce9729c2c297c' }, session);
+   */
+  async find(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, query, sort = { name: 1 }, project, page = 0, perPage = 200 } = params;
+      const payload = { ...(query || {}), sort };
+      if (project) payload.$project = project;
+
+      const apiCall = self._client.post(`/admin/organizations/${orgId}/docareas?page=${page}&perPage=${perPage}`, payload, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description One document area by its exact name, or null (an integration finds what it created before
+   *  creating it again)
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.name Area name (required, exact, case sensitive)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object|null>} the area or null
+   * @public
+   * @async
+   * @example
+   *
+   * const area = await api.admin.docareas.findByName({ orgId, name: 'MyMynd Suporte' }, session);
+   */
+  async findByName(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.name, Joi__default["default"].string().required(), 'Area name');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const retData = await self.find({ orgId: params.orgId, query: { name: params.name } }, session);
+      const items = ___default["default"].isArray(retData) ? retData : ___default["default"].get(retData, 'items', ___default["default"].get(retData, 'docs', []));
+      return ___default["default"].find(items, (a) => a && a.name === params.name) || null;
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description One document area by id
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.id Area id (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the area
+   * @public
+   * @async
+   * @example
+   *
+   * const area = await api.admin.docareas.findById({ orgId, id }, session);
+   */
+  async findById(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.id, Joi__default["default"].string().required(), 'Area id');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, id } = params;
+      const apiCall = self._client.get(`/admin/organizations/${orgId}/docareas/${id}`, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Create a document area
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.name Name (required)
+   * @param {string} params.description Description (required)
+   * @param {number} [params.size=50] Size in MB (at least 50)
+   * @param {number} [params.status=1] Status (see status; default CREATED, the Site's default)
+   * @param {boolean} [params.enforceAccess] Enforce the area's access rows on its documents
+   * @param {array<string>} [params.associatedDocTypes] Document type ids of the area (set by an update after the creation)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the created area
+   * @public
+   * @async
+   * @example
+   *
+   * const area = await api.admin.docareas.create({ orgId, name: 'MyMynd Suporte', description: 'Suporte', associatedDocTypes: [docTypeId] }, session);
+   */
+  async create(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.name, Joi__default["default"].string().required(), 'Name');
+      Joi__default["default"].assert(params.description, Joi__default["default"].string().required(), 'Description');
+      Joi__default["default"].assert(params.size, Joi__default["default"].number().min(50), 'Size in MB');
+      Joi__default["default"].assert(params.status, Joi__default["default"].number().min(1).max(7), 'Status');
+      Joi__default["default"].assert(params.enforceAccess, Joi__default["default"].boolean(), 'Enforce access');
+      Joi__default["default"].assert(params.associatedDocTypes, Joi__default["default"].array().items(Joi__default["default"].string()), 'Document type ids');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, name, description, size = 50, status = self.status.CREATED, enforceAccess, associatedDocTypes } = params;
+      const payload = { name, description, size, status };
+      if (!___default["default"].isUndefined(enforceAccess)) payload.enforceAccess = enforceAccess;
+
+      const apiCall = self._client.put(`/admin/organizations/${orgId}/docareas`, payload, self._setHeader(session));
+      const area = self._returnData(await apiCall);
+      if (___default["default"].isArray(associatedDocTypes) && associatedDocTypes.length && area && area._id) {
+        return await self.update({ orgId, id: String(area._id), data: { associatedDocTypes } }, session);
+      }
+      return area;
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Update a document area (name, description, size, status, enforceAccess, associatedDocTypes...)
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.id Area id (required)
+   * @param {object} params.data Fields to update (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the Site's answer
+   * @public
+   * @async
+   * @example
+   *
+   * await api.admin.docareas.update({ orgId, id, data: { associatedDocTypes: [docTypeA, docTypeB] } }, session);
+   */
+  async update(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.id, Joi__default["default"].string().required(), 'Area id');
+      Joi__default["default"].assert(params.data, Joi__default["default"].object().required(), 'Fields to update');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, id, data } = params;
+      const apiCall = self._client.put(`/admin/organizations/${orgId}/docareas/${id}`, data, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Remove a document area
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.id Area id (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the Site's answer
+   * @public
+   * @async
+   * @example
+   *
+   * await api.admin.docareas.remove({ orgId, id }, session);
+   */
+  async remove(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.id, Joi__default["default"].string().required(), 'Area id');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, id } = params;
+      const apiCall = self._client.delete(`/admin/organizations/${orgId}/docareas/${id}`, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Remove every document of a document area (the area stays). Irreversible.
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.id Area id (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the Site's answer ({ success })
+   * @public
+   * @async
+   * @example
+   *
+   * await api.admin.docareas.clean({ orgId, id }, session);
+   */
+  async clean(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.id, Joi__default["default"].string().required(), 'Area id');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, id } = params;
+      const apiCall = self._client.delete(`/admin/organizations/${orgId}/docareas/${id}/clean`, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+}
+
+/**
+ * @class Access rows of a document area: who (a user or a group) may do what (a, c, r, u, d, download, link, process, attach) on which document type
+ */
+class AdminAreaPermissions {
+  constructor(options) {
+    Joi__default["default"].assert(options, Joi__default["default"].object().required());
+    Joi__default["default"].assert(options.parent, Joi__default["default"].object().required());
+
+    const self = this;
+    self.parent = options.parent;
+    self._client = self.parent.dispatch.getClient();
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Get the return data and check for errors
+   * @param {object} retData Response HTTP
+   * @return {*}
+   * @private
+   */
+  _returnData(retData, def = {}) {
+    if (retData.status !== 200) {
+      throw Boom__default["default"].badRequest(___default["default"].get(retData, 'message', 'No error message reported!'))
+    } else {
+      return ___default["default"].get(retData, 'data', def);
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Set header with new session
+   * @param {string} session Session, token JWT
+   * @return {object} header with new session
+   * @private
+   */
+  _setHeader(session) {
+    return {
+      headers: {
+        Authorization: session,
+      }
+    };
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The access rows of a document area
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.areaId Area id (required)
+   * @param {object} [params.query] Filter by fields, sent at the top level of the body as the Site reads it (e.g. { groupId })
+   * @param {object} [params.sort={ order: 1 }] Sort
+   * @param {number} [params.page=0] Page
+   * @param {number} [params.perPage=200] Items per page
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the Site's list answer
+   * @public
+   * @async
+   * @example
+   *
+   * const rows = await api.admin.areapermissions.find({ orgId, areaId }, session);
+   */
+  async find(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.areaId, Joi__default["default"].string().required(), 'Area id');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, areaId, query, sort = { order: 1 }, page = 0, perPage = 200 } = params;
+      const payload = { ...(query || {}), sort };
+
+      const apiCall = self._client.post(`/admin/organizations/${orgId}/docareas/${areaId}/areapermissions?page=${page}&perPage=${perPage}`, payload, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description One access row
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.areaId Area id (required)
+   * @param {string} params.id Access row id (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object|null>} the row, or null
+   * @public
+   * @async
+   * @example
+   *
+   * const row = await api.admin.areapermissions.findById({ orgId, areaId, id }, session);
+   */
+  async findById(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.areaId, Joi__default["default"].string().required(), 'Area id');
+      Joi__default["default"].assert(params.id, Joi__default["default"].string().required(), 'Access row id');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      // The Site's GET .../areapermissions/{id} reads the id from the document areas, not from the access rows
+      // (admin controller internals.areapermissions.get calls Domains.docareas().get), so it never finds a row:
+      // the row is taken from the area's list instead.
+      const { orgId, areaId, id } = params;
+      const retData = await self.find({ orgId, areaId }, session);
+      const items = ___default["default"].isArray(retData) ? retData : ___default["default"].get(retData, 'items', ___default["default"].get(retData, 'docs', []));
+      return ___default["default"].find(items, (r) => r && String(r._id) === String(id)) || null;
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Add an access row for a user or a group (the Site creates it with no access; set the access,
+   *  the document type and the rest with update). A row needs exactly one of userId or groupId.
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.areaId Area id (required)
+   * @param {string} [params.userId] User id
+   * @param {string} [params.groupId] Group id
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the created row
+   * @public
+   * @async
+   * @example
+   *
+   * const row = await api.admin.areapermissions.add({ orgId, areaId, groupId }, session);
+   */
+  async add(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.areaId, Joi__default["default"].string().required(), 'Area id');
+      Joi__default["default"].assert(params.userId, Joi__default["default"].string(), 'User id');
+      Joi__default["default"].assert(params.groupId, Joi__default["default"].string(), 'Group id');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+      if (!params.userId === !params.groupId) throw Boom__default["default"].badRequest('Give exactly one of userId or groupId');
+
+      const { orgId, areaId, userId, groupId } = params;
+      const payload = userId ? { userId } : { groupId };
+      const apiCall = self._client.put(`/admin/organizations/${orgId}/docareas/${areaId}/areapermissions`, payload, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Update an access row: its access ({ a, c, r, u, d, download, link, process, attach }), the
+   *  document type it applies to (docTypeId), categories, tags, fields or status
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.areaId Area id (required)
+   * @param {string} params.id Access row id (required)
+   * @param {object} params.data Fields to update (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the Site's answer
+   * @public
+   * @async
+   * @example
+   *
+   * await api.admin.areapermissions.update({ orgId, areaId, id, data: { docTypeId, access: { c: true, r: true, u: true, d: true } } }, session);
+   */
+  async update(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.areaId, Joi__default["default"].string().required(), 'Area id');
+      Joi__default["default"].assert(params.id, Joi__default["default"].string().required(), 'Access row id');
+      Joi__default["default"].assert(params.data, Joi__default["default"].object().required(), 'Fields to update');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, areaId, id, data } = params;
+      const apiCall = self._client.put(`/admin/organizations/${orgId}/docareas/${areaId}/areapermissions/${id}`, data, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Reorder the access rows of an area
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.areaId Area id (required)
+   * @param {array<object>} params.orders The new order, as the admin page sends it (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the Site's answer ({ success })
+   * @public
+   * @async
+   * @example
+   *
+   * await api.admin.areapermissions.updateOrders({ orgId, areaId, orders: [{ _id: rowA, order: 0 }, { _id: rowB, order: 1 }] }, session);
+   */
+  async updateOrders(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.areaId, Joi__default["default"].string().required(), 'Area id');
+      Joi__default["default"].assert(params.orders, Joi__default["default"].array().required(), 'The new order');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, areaId, orders } = params;
+      const apiCall = self._client.put(`/admin/organizations/${orgId}/docareas/${areaId}/areapermissions/orders`, { orders }, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Remove an access row
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.areaId Area id (required)
+   * @param {string} params.id Access row id (required)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} the Site's answer
+   * @public
+   * @async
+   * @example
+   *
+   * await api.admin.areapermissions.remove({ orgId, areaId, id }, session);
+   */
+  async remove(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string().required(), 'Organization id');
+      Joi__default["default"].assert(params.areaId, Joi__default["default"].string().required(), 'Area id');
+      Joi__default["default"].assert(params.id, Joi__default["default"].string().required(), 'Access row id');
+      Joi__default["default"].assert(session, Joi__default["default"].string().required(), 'Session, token JWT');
+
+      const { orgId, areaId, id } = params;
+      const apiCall = self._client.delete(`/admin/organizations/${orgId}/docareas/${areaId}/areapermissions/${id}`, self._setHeader(session));
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
 }
 
 /**
@@ -16519,6 +17424,8 @@ class Admin {
     Joi__default["default"].assert(options.parent, Joi__default["default"].object().required());
 
     const self = this;
+    self.areapermissions = new AdminAreaPermissions(options);
+    self.docareas = new AdminDocAreas(options);
     self.doctypes = new AdminDocTypes(options);
     self.document = new AdminDocuments(options);
     self.form = new AdminForm(options);
@@ -16743,6 +17650,50 @@ class External {
     }
   }
 
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Call a plugin of an organization through its integration (POST /app/connectors), with no
+   *  session: either the organization id, its secret key (api.admin.organizations.secretKey) and the plugin
+   *  name, or a connector token (api.admin.organizations.createConnectorToken). The plugin receives the payload.
+   * @param {object} params Parameters
+   * @param {string} [params.orgId] Organization id (with secretKey and plugin)
+   * @param {string} [params.secretKey] The organization's secret key
+   * @param {string} [params.plugin] The plugin name
+   * @param {string} [params.token] A connector token (instead of the three above)
+   * @param {object} [params.payload={}] What the plugin receives
+   * @return {Promise<object>} the plugin's answer
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API({ uri: 'https://myndware.io' });
+   * const result = await api.external.connector({ orgId, secretKey, plugin: '[APP] MyPlugin', payload: { hello: 'world' } });
+   */
+  async connector(params = {}) {
+    const self = this;
+
+    try {
+      Joi__default["default"].assert(params, Joi__default["default"].object().required());
+      Joi__default["default"].assert(params.orgId, Joi__default["default"].string(), 'Organization id');
+      Joi__default["default"].assert(params.secretKey, Joi__default["default"].string(), 'The organization secret key');
+      Joi__default["default"].assert(params.plugin, Joi__default["default"].string(), 'The plugin name');
+      Joi__default["default"].assert(params.token, Joi__default["default"].string(), 'A connector token');
+      Joi__default["default"].assert(params.payload, Joi__default["default"].object(), 'What the plugin receives');
+
+      const { orgId, secretKey, plugin, token, payload = {} } = params;
+      if (!token && !(orgId && secretKey && plugin)) {
+        throw Boom__default["default"].badRequest('Give a connector token, or orgId, secretKey and plugin');
+      }
+      const apiCall = token
+        ? self._client.post(`/app/connectors?d=${encodeURIComponent(token)}`, payload)
+        : self._client.post('/app/connectors', payload, { headers: { orgid: orgId, 'api-key': secretKey, plugin } });
+      return self._returnData(await apiCall);
+    } catch (ex) {
+      throw ex;
+    }
+  }
 }
 
 /**
