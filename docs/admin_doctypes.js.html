@@ -68,7 +68,7 @@
             
             <nav>
                 
-                    <h2><a href="index.html">Documentation</a></h2><div class="category"><h3>Classes</h3><ul><li><a href="AISession.html">AISession</a></li><li><a href="Admin.html">Admin</a></li><li><a href="AdminDocuments.html">AdminDocuments</a></li><li><a href="AdminForm.html">AdminForm</a></li><li><a href="AdminLists.html">AdminLists</a></li><li><a href="AdminMessage.html">AdminMessage</a></li><li><a href="AdminNotification.html">AdminNotification</a></li><li><a href="AdminPlugin.html">AdminPlugin</a></li><li><a href="AdminPolicy.html">AdminPolicy</a></li><li><a href="AdminProcesses.html">AdminProcesses</a></li><li><a href="AdminTask.html">AdminTask</a></li><li><a href="AdminUser.html">AdminUser</a></li><li><a href="Application.html">Application</a></li><li><a href="Chart.html">Chart</a></li><li><a href="Dashboard.html">Dashboard</a></li><li><a href="Datasource.html">Datasource</a></li><li><a href="Dispatch.html">Dispatch</a></li><li><a href="Documents.html">Documents</a></li><li><a href="External.html">External</a></li><li><a href="GeoLocation.html">GeoLocation</a></li><li><a href="Help.html">Help</a></li><li><a href="Kanban.html">Kanban</a></li><li><a href="Login.html">Login</a></li><li><a href="MyTasks.html">MyTasks</a></li><li><a href="MyndAI.html">MyndAI</a></li><li><a href="Notification.html">Notification</a></li><li><a href="Organization.html">Organization</a></li><li><a href="Page.html">Page</a></li><li><a href="Process.html">Process</a></li><li><a href="Register.html">Register</a></li><li><a href="Report.html">Report</a></li><li><a href="Session.html">Session</a></li><li><a href="Settings.html">Settings</a></li><li><a href="Task.html">Task</a></li><li><a href="TaskAvailable.html">TaskAvailable</a></li><li><a href="Updates.html">Updates</a></li><li><a href="User.html">User</a></li><li><a href="Users.html">Users</a></li></ul><h3>Global</h3><ul><li><a href="global.html#MULTIPART_TYPES">MULTIPART_TYPES</a></li></ul></div>
+                    <h2><a href="index.html">Documentation</a></h2><div class="category"><h3>Classes</h3><ul><li><a href="AISession.html">AISession</a></li><li><a href="Admin.html">Admin</a></li><li><a href="AdminAreaPermissions.html">AdminAreaPermissions</a></li><li><a href="AdminDocAreas.html">AdminDocAreas</a></li><li><a href="AdminDocuments.html">AdminDocuments</a></li><li><a href="AdminForm.html">AdminForm</a></li><li><a href="AdminGroups.html">AdminGroups</a></li><li><a href="AdminLists.html">AdminLists</a></li><li><a href="AdminMessage.html">AdminMessage</a></li><li><a href="AdminNotification.html">AdminNotification</a></li><li><a href="AdminOrgChart.html">AdminOrgChart</a></li><li><a href="AdminOrgProcesses.html">AdminOrgProcesses</a></li><li><a href="AdminPlugin.html">AdminPlugin</a></li><li><a href="AdminPolicy.html">AdminPolicy</a></li><li><a href="AdminProcesses.html">AdminProcesses</a></li><li><a href="AdminTask.html">AdminTask</a></li><li><a href="AdminUser.html">AdminUser</a></li><li><a href="Application.html">Application</a></li><li><a href="Chart.html">Chart</a></li><li><a href="Dashboard.html">Dashboard</a></li><li><a href="Datasource.html">Datasource</a></li><li><a href="Dispatch.html">Dispatch</a></li><li><a href="Documents.html">Documents</a></li><li><a href="External.html">External</a></li><li><a href="GeoLocation.html">GeoLocation</a></li><li><a href="Help.html">Help</a></li><li><a href="Kanban.html">Kanban</a></li><li><a href="Login.html">Login</a></li><li><a href="MyTasks.html">MyTasks</a></li><li><a href="MyndAI.html">MyndAI</a></li><li><a href="Notification.html">Notification</a></li><li><a href="Organization.html">Organization</a></li><li><a href="Page.html">Page</a></li><li><a href="Process.html">Process</a></li><li><a href="Register.html">Register</a></li><li><a href="Report.html">Report</a></li><li><a href="Session.html">Session</a></li><li><a href="Settings.html">Settings</a></li><li><a href="Task.html">Task</a></li><li><a href="TaskAvailable.html">TaskAvailable</a></li><li><a href="Updates.html">Updates</a></li><li><a href="User.html">User</a></li><li><a href="Users.html">Users</a></li></ul><h3>Global</h3><ul><li><a href="global.html#MULTIPART_TYPES">MULTIPART_TYPES</a></li></ul></div>
                 
             </nav>
         </div>
@@ -156,6 +156,160 @@ class AdminDocTypes {
 
         const {id, orgId} = params;
         const apiCall = self._client.get(`/admin/organizations/${orgId}/orgdoctypes/${id}`, self._setHeader(session));
+        return self._returnData(await apiCall);
+    }
+
+    /**
+     * @author Myndware &lt;augusto.pissarra@myndware.com>
+     * @description The document types of an organization (the admin page's list)
+     * @param {object} params Parameters
+     * @param {string} params.orgId Organization id (required)
+     * @param {object} [params.query] Filter by fields, sent at the top level of the body as the Site reads it (e.g. { name: 'Suporte · Artigo' })
+     * @param {object} [params.sort={ name: 1 }] Sort
+     * @param {object} [params.project] Fields to return
+     * @param {string} session Session, token JWT
+     * @return {Promise&lt;object>} the Site's list answer
+     * @public
+     * @async
+     * @example
+     *
+     * const docTypes = await api.admin.doctypes.find({ orgId }, session);
+     */
+    async find(params, session) {
+        const self = this;
+        Joi.assert(params, Joi.object().required());
+        Joi.assert(params.orgId, Joi.string().required());
+        Joi.assert(session, Joi.string().required());
+
+        const { orgId, query, sort = { name: 1 }, project } = params;
+        const payload = { ...(query || {}), sort };
+        if (project) payload.$project = project;
+        const apiCall = self._client.post(`/admin/organizations/${orgId}/orgdoctypes`, payload, self._setHeader(session));
+        return self._returnData(await apiCall);
+    }
+
+    /**
+     * @author Myndware &lt;augusto.pissarra@myndware.com>
+     * @description One document type by its exact name, or null
+     * @param {object} params Parameters
+     * @param {string} params.orgId Organization id (required)
+     * @param {string} params.name Name (required, exact)
+     * @param {string} session Session, token JWT
+     * @return {Promise&lt;object|null>} the document type or null
+     * @public
+     * @async
+     * @example
+     *
+     * const docType = await api.admin.doctypes.findByName({ orgId, name: 'Suporte · Artigo' }, session);
+     */
+    async findByName(params, session) {
+        const self = this;
+        Joi.assert(params, Joi.object().required());
+        Joi.assert(params.orgId, Joi.string().required());
+        Joi.assert(params.name, Joi.string().required());
+        Joi.assert(session, Joi.string().required());
+
+        const retData = await self.find({ orgId: params.orgId, query: { name: params.name } }, session);
+        if (retData instanceof Error) throw retData;
+        const items = _.isArray(retData) ? retData : _.get(retData, 'items', _.get(retData, 'docs', []));
+        return _.find(items, (d) => d &amp;&amp; d.name === params.name) || null;
+    }
+
+    /**
+     * @author Myndware &lt;augusto.pissarra@myndware.com>
+     * @description Create a document type. The Site's create route takes only name, description and extraInfo;
+     *  every other field given (fields, aiModel, collectNLU, aiPrompt, aiOptions, ocrDocumentBackend,
+     *  createSearcheablePDF, lifeCycle...) is written by an update right after, in the same call.
+     *  A document added to a type with aiModel and collectNLU is sent to the AI (Akamai) agent named by aiModel.
+     * @param {object} params Parameters
+     * @param {string} params.orgId Organization id (required)
+     * @param {string} params.name Name (required)
+     * @param {string} params.description Description (required)
+     * @param {object} [params.extraInfo] Extra information
+     * @param {object} [params.data] Any other field of the document type, set after the creation
+     * @param {string} session Session, token JWT
+     * @return {Promise&lt;object>} the document type
+     * @public
+     * @async
+     * @example
+     *
+     * const docType = await api.admin.doctypes.create({ orgId, name: 'Suporte · Artigo', description: 'Artigo da base', data: { aiModel: 'support-ingest', collectNLU: true } }, session);
+     */
+    async create(params, session) {
+        const self = this;
+        Joi.assert(params, Joi.object().required());
+        Joi.assert(params.orgId, Joi.string().required());
+        Joi.assert(params.name, Joi.string().required());
+        Joi.assert(params.description, Joi.string().required());
+        Joi.assert(params.extraInfo, Joi.object());
+        Joi.assert(params.data, Joi.object());
+        Joi.assert(session, Joi.string().required());
+
+        const { orgId, name, description, extraInfo, data } = params;
+        const payload = { name, description };
+        if (extraInfo) payload.extraInfo = extraInfo;
+        const apiCall = self._client.put(`/admin/organizations/${orgId}/orgdoctypes`, payload, self._setHeader(session));
+        const docType = self._returnData(await apiCall);
+        if (docType instanceof Error) throw docType;
+        if (data &amp;&amp; !_.isEmpty(data) &amp;&amp; docType &amp;&amp; docType._id) {
+            const updated = await self.update({ orgId, id: String(docType._id), data }, session);
+            if (updated instanceof Error) throw updated;
+            return { ...docType, ...data };
+        }
+        return docType;
+    }
+
+    /**
+     * @author Myndware &lt;augusto.pissarra@myndware.com>
+     * @description Update a document type (any of its fields: name, description, fields, aiModel, collectNLU...)
+     * @param {object} params Parameters
+     * @param {string} params.orgId Organization id (required)
+     * @param {string} params.id Document type id (required)
+     * @param {object} params.data Fields to update (required)
+     * @param {string} session Session, token JWT
+     * @return {Promise&lt;object>} the Site's answer
+     * @public
+     * @async
+     * @example
+     *
+     * await api.admin.doctypes.update({ orgId, id, data: { aiModel: 'support-ingest', collectNLU: true } }, session);
+     */
+    async update(params, session) {
+        const self = this;
+        Joi.assert(params, Joi.object().required());
+        Joi.assert(params.orgId, Joi.string().required());
+        Joi.assert(params.id, Joi.string().required());
+        Joi.assert(params.data, Joi.object().required());
+        Joi.assert(session, Joi.string().required());
+
+        const { orgId, id, data } = params;
+        const apiCall = self._client.put(`/admin/organizations/${orgId}/orgdoctypes/${id}`, data, self._setHeader(session));
+        return self._returnData(await apiCall);
+    }
+
+    /**
+     * @author Myndware &lt;augusto.pissarra@myndware.com>
+     * @description Remove a document type
+     * @param {object} params Parameters
+     * @param {string} params.orgId Organization id (required)
+     * @param {string} params.id Document type id (required)
+     * @param {string} session Session, token JWT
+     * @return {Promise&lt;object>} the Site's answer
+     * @public
+     * @async
+     * @example
+     *
+     * await api.admin.doctypes.remove({ orgId, id }, session);
+     */
+    async remove(params, session) {
+        const self = this;
+        Joi.assert(params, Joi.object().required());
+        Joi.assert(params.orgId, Joi.string().required());
+        Joi.assert(params.id, Joi.string().required());
+        Joi.assert(session, Joi.string().required());
+
+        const { orgId, id } = params;
+        const apiCall = self._client.delete(`/admin/organizations/${orgId}/orgdoctypes/${id}`, self._setHeader(session));
         return self._returnData(await apiCall);
     }
 }
