@@ -234,6 +234,33 @@ class Login {
 
   /**
    * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Logout the user from ALL its sessions (every token of the user stops working)
+   * @param {string} session Session, token JWT
+   * @return {promise<boolean>} true when the server dropped the sessions
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const success = await api.login.logoutAll(session);
+   */
+  async logoutAll(session) {
+    const self = this;
+    try {
+      Joi.assert(session, Joi.string().required());
+
+      const apiCall = self._client.get('/logout/sessions', self._setHeader(session));
+      const { response = 'NOT_OK' } = self._returnData(await apiCall);
+      return response === 'OK';
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
    * @description Recover the password
    * @param {string} username The username or email
    * @return {promise<object>}} data
