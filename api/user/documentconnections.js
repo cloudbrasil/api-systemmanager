@@ -58,18 +58,16 @@ class UserDocumentConnections {
    * @param {Promise<object>} apiCall The client's call
    * @return {Promise<object>} the answer
    * @private
-   * @async
    */
-  async _call(apiCall) {
-    try {
-      return await apiCall;
-    } catch (ex) {
+  _call(apiCall) {
+    // a promise chain, not try { return await } catch: a minifier may drop the await and with it the mapping
+    return Promise.resolve(apiCall).catch((ex) => {
       if (ex && ex.response) {
         const message = _.get(ex, 'response.data.message') || ex.message || 'No error message reported!';
         throw new Boom.Boom(message, { statusCode: errorStatus(ex.response.status) });
       }
       throw Boom.badGateway('The Site could not be reached');
-    }
+    });
   }
 
   /**
@@ -212,7 +210,18 @@ class UserDocumentConnections {
    * const API = require('@docbrasil/api-systemmanager');
    * const api = new API();
    * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
-   * const data = { name: 'Contratos', kind: 'gdrive', docAreaName: 'Jurídico', docTypeName: 'Contrato' };
+   * const { draftId } = await api.user.documentconnections.oauthStart({ orgId: '5edd11c46b6ce9729c2c297c', provider: 'google' }, session);
+   * // ... after the user authorized Google in the page the Site answered:
+   * const data = {
+   *   name: 'Contratos',
+   *   kind: 'gdrive',
+   *   target: { docAreaName: 'Jurídico', docTypeName: 'Contrato' },
+   *   source: { gdrive: { folderId: '1AbCdEfGhIjKlMnOpQrStUvWxYz', folderPath: '/Contratos', includeSubfolders: true } },
+   *   mode: 'full',
+   *   periodicity: { preset: 'daily', time: '02:00' },
+   *   fileTypes: 'pdf',
+   *   draftId
+   * };
    * const connection = await api.user.documentconnections.create({ orgId: '5edd11c46b6ce9729c2c297c', data }, session);
    */
   async create(params = {}, session) {
@@ -518,7 +527,7 @@ class UserDocumentConnections {
    * const API = require('@docbrasil/api-systemmanager');
    * const api = new API();
    * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
-   * const source = { protocol: 'sftp', host: 'ftp.example.com', port: 22, user: 'docs', path: '/contratos' };
+   * const source = { ftp: { protocol: 'sftp', host: 'ftp.example.com', port: 22, username: 'docs', folderPath: '/contratos' } };
    * const result = await api.user.documentconnections.test({ orgId: '5edd11c46b6ce9729c2c297c', kind: 'ftp', source, secret: { password: '...' } }, session);
    */
   async test(params = {}, session) {
