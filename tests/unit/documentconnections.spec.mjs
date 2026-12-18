@@ -201,4 +201,161 @@ describe('api.user.documentconnections', function () {
       noJwt(err);
     });
   });
+
+  describe('TASK-17a oauthStart, test, browse and enums', function () {
+    const DRAFT = '6b1f0e2a9c1d4e00aaaaaaaa';
+    const PASSWORD = 'pw-S3cr3t-never-echoed';
+    const KEY = '-----BEGIN OPENSSH PRIVATE KEY-----never-echoed';
+    const PHRASE = 'phrase-never-echoed';
+    const SOURCE = { protocol: 'sftp', host: 'ftp.example.com', port: 22, user: 'docs', path: '/contratos' };
+    const noSecret = (err) => {
+      for (const secret of [PASSWORD, KEY, PHRASE]) {
+        expect(err.message).to.not.include(secret);
+        expect(JSON.stringify(err)).to.not.include(secret);
+        expect(JSON.stringify(err.output ?? null)).to.not.include(secret);
+        expect(JSON.stringify(err.data ?? null)).to.not.include(secret);
+        expect(JSON.stringify(err._original ?? null)).to.not.include(secret);
+        expect(JSON.stringify(err.details ?? null)).to.not.include(secret);
+        expect(String(err.stack)).to.not.include(secret);
+      }
+    };
+
+    it('TASK-17a AC-1 oauthStart posts to /oauth/{provider}/start with the draftId or connectionId body', async function () {
+      const calls = recorder(api, { [`post ${base}/oauth/google/start`]: { status: 200, data: { authorizeUrl: 'https://accounts.example/auth', draftId: DRAFT } } });
+      expect(await dc.oauthStart({ orgId: ORG, provider: 'google' }, JWT)).to.deep.equal({ authorizeUrl: 'https://accounts.example/auth', draftId: DRAFT });
+      await dc.oauthStart({ orgId: ORG, provider: 'google', draftId: DRAFT }, JWT);
+      await dc.oauthStart({ orgId: ORG, provider: 'microsoft', connectionId: ID }, JWT);
+      expect(calls.map((c) => `${c.method} ${c.url}`)).to.deep.equal([
+        `post ${base}/oauth/google/start`, `post ${base}/oauth/google/start`, `post ${base}/oauth/microsoft/start`,
+      ]);
+      expect(calls.map((c) => c.body)).to.deep.equal([{}, { draftId: DRAFT }, { connectionId: ID }]);
+      calls.forEach(auth);
+    });
+
+    it('TASK-17a AC-1 oauthStart refuses provider "dropbox", both ids, bad ids and no session before any call', async function () {
+      const calls = recorder(api);
+      expect(await errOf(dc.oauthStart({ orgId: ORG, provider: 'dropbox' }, JWT))).to.be.an('error');
+      expect(await errOf(dc.oauthStart({ orgId: ORG }, JWT))).to.be.an('error');
+      expect(await errOf(dc.oauthStart({ orgId: ORG, provider: 'google', draftId: DRAFT, connectionId: ID }, JWT))).to.be.an('error');
+      expect(await errOf(dc.oauthStart({ orgId: ORG, provider: 'google', draftId: '../x' }, JWT))).to.be.an('error');
+      expect(await errOf(dc.oauthStart({ orgId: ORG, provider: 'google', connectionId: 'a/b' }, JWT))).to.be.an('error');
+      expect(await errOf(dc.oauthStart({ orgId: '../x', provider: 'google' }, JWT))).to.be.an('error');
+      expect(await errOf(dc.oauthStart({ orgId: ORG, provider: 'google' }))).to.be.an('error');
+      expect(calls).to.have.length(0);
+    });
+
+    it('TASK-17a AC-1 test posts kind, source, secret and draftId to /test', async function () {
+      const calls = recorder(api, { [`post ${base}/test`]: { status: 200, data: { ok: true, draftId: DRAFT, listing: [] } } });
+      expect(await dc.test({ orgId: ORG, kind: 'ftp', source: SOURCE, secret: { password: PASSWORD } }, JWT)).to.deep.equal({ ok: true, draftId: DRAFT, listing: [] });
+      await dc.test({ orgId: ORG, kind: 'ftp', source: SOURCE, secret: { privateKey: KEY, passphrase: PHRASE }, draftId: DRAFT }, JWT);
+      await dc.test({ orgId: ORG, kind: 'ftp', source: SOURCE, secret: '', draftId: DRAFT }, JWT);
+      await dc.test({ orgId: ORG, kind: 'ftp', source: SOURCE, secret: null, draftId: DRAFT }, JWT);
+      await dc.test({ orgId: ORG, kind: 'url', source: { url: 'https://example.com/a.pdf' } }, JWT);
+      expect(calls.map((c) => `${c.method} ${c.url}`)).to.deep.equal(Array(5).fill(`post ${base}/test`));
+      expect(calls.map((c) => c.body)).to.deep.equal([
+        { kind: 'ftp', source: SOURCE, secret: { password: PASSWORD } },
+        { kind: 'ftp', source: SOURCE, secret: { privateKey: KEY, passphrase: PHRASE }, draftId: DRAFT },
+        { kind: 'ftp', source: SOURCE, secret: '', draftId: DRAFT },
+        { kind: 'ftp', source: SOURCE, secret: null, draftId: DRAFT },
+        { kind: 'url', source: { url: 'https://example.com/a.pdf' } },
+      ]);
+      calls.forEach(auth);
+    });
+
+    it('TASK-17a AC-1 test sends the secret only in the request body (not in the url nor the headers)', async function () {
+      const calls = recorder(api);
+      await dc.test({ orgId: ORG, kind: 'ftp', source: SOURCE, secret: { privateKey: KEY, passphrase: PHRASE } }, JWT);
+      expect(calls).to.have.length(1);
+      expect(calls[0].body.secret).to.deep.equal({ privateKey: KEY, passphrase: PHRASE });
+      for (const secret of [KEY, PHRASE]) {
+        expect(calls[0].url).to.not.include(secret);
+        expect(JSON.stringify(calls[0].config)).to.not.include(secret);
+      }
+    });
+
+    it('TASK-17a AC-1 test refuses a plain-string or malformed secret before any call, and the error never echoes it', async function () {
+      const calls = recorder(api);
+      const bad = [
+        PASSWORD,
+        { password: PASSWORD, privateKey: KEY },
+        { password: PASSWORD, passphrase: PHRASE },
+        { passphrase: PHRASE },
+        { password: PASSWORD, token: PHRASE },
+        { password: '' },
+      ];
+      for (const secret of bad) {
+        const err = await errOf(dc.test({ orgId: ORG, kind: 'ftp', source: SOURCE, secret }, JWT));
+        expect(err, JSON.stringify(Object.keys(Object(secret)))).to.be.an('error');
+        expect(err.isBoom).to.equal(true);
+        expect(err.output.statusCode).to.equal(400);
+        noSecret(err);
+      }
+      expect(calls).to.have.length(0);
+    });
+
+    it('TASK-17a AC-1 a Site error on test comes back without the secret or the token', async function () {
+      recorder(api, {
+        [`post ${base}/test`]: () => {
+          throw Object.assign(new Error('Request failed with status code 400'), {
+            response: { status: 400, data: { message: 'pedido_invalido' } },
+            config: { headers: { Authorization: JWT }, data: JSON.stringify({ secret: { password: PASSWORD } }) },
+          });
+        },
+      });
+      const err = await errOf(dc.test({ orgId: ORG, kind: 'ftp', source: SOURCE, secret: { password: PASSWORD } }, JWT));
+      expect(err.isBoom).to.equal(true);
+      expect(err.output.statusCode).to.equal(400);
+      expect(err.message).to.equal('pedido_invalido');
+      expect(err.config).to.equal(undefined);
+      noSecret(err);
+      expect(JSON.stringify(err)).to.not.include(JWT);
+    });
+
+    it('TASK-17a AC-3 test with kind "gdrive" (or sharepoint, or none) is refused before any call', async function () {
+      const calls = recorder(api);
+      for (const kind of ['gdrive', 'sharepoint', 'sftp', undefined]) {
+        const err = await errOf(dc.test({ orgId: ORG, kind, source: SOURCE, secret: { password: PASSWORD } }, JWT));
+        expect(err, String(kind)).to.be.an('error');
+        noSecret(err);
+      }
+      expect(await errOf(dc.test({ orgId: ORG, kind: 'ftp' }, JWT))).to.be.an('error');
+      expect(await errOf(dc.test({ orgId: ORG, kind: 'ftp', source: SOURCE, draftId: '../x' }, JWT))).to.be.an('error');
+      expect(await errOf(dc.test({ orgId: '../x', kind: 'ftp', source: SOURCE }, JWT))).to.be.an('error');
+      expect(await errOf(dc.test({ orgId: ORG, kind: 'ftp', source: SOURCE }))).to.be.an('error');
+      expect(calls).to.have.length(0);
+    });
+
+    it('TASK-17a AC-1 browse posts draftId or connectionId and parentId to /browse', async function () {
+      const calls = recorder(api, { [`post ${base}/browse`]: { status: 200, data: { folders: [{ id: 'f1', name: 'Contratos' }] } } });
+      expect(await dc.browse({ orgId: ORG, draftId: DRAFT }, JWT)).to.deep.equal({ folders: [{ id: 'f1', name: 'Contratos' }] });
+      await dc.browse({ orgId: ORG, connectionId: ID, parentId: 'f1' }, JWT);
+      await dc.browse({ orgId: ORG, draftId: DRAFT, parentId: '' }, JWT);
+      expect(calls.map((c) => `${c.method} ${c.url}`)).to.deep.equal(Array(3).fill(`post ${base}/browse`));
+      expect(calls.map((c) => c.body)).to.deep.equal([
+        { draftId: DRAFT }, { connectionId: ID, parentId: 'f1' }, { draftId: DRAFT, parentId: '' },
+      ]);
+      calls.forEach(auth);
+    });
+
+    it('TASK-17a AC-1 browse needs exactly one of draftId and connectionId, checked before any call', async function () {
+      const calls = recorder(api);
+      expect(await errOf(dc.browse({ orgId: ORG }, JWT))).to.be.an('error');
+      expect(await errOf(dc.browse({ orgId: ORG, parentId: 'f1' }, JWT))).to.be.an('error');
+      expect(await errOf(dc.browse({ orgId: ORG, draftId: DRAFT, connectionId: ID }, JWT))).to.be.an('error');
+      expect(await errOf(dc.browse({ orgId: ORG, draftId: '../x' }, JWT))).to.be.an('error');
+      expect(await errOf(dc.browse({ orgId: ORG, connectionId: 'a?b' }, JWT))).to.be.an('error');
+      expect(await errOf(dc.browse({ orgId: ORG, draftId: DRAFT, parentId: 7 }, JWT))).to.be.an('error');
+      expect(await errOf(dc.browse({ orgId: '../x', draftId: DRAFT }, JWT))).to.be.an('error');
+      expect(await errOf(dc.browse({ orgId: ORG, draftId: DRAFT }))).to.be.an('error');
+      expect(calls).to.have.length(0);
+    });
+
+    it('TASK-17a AC-2 kinds, modes and presets return the exact objects', function () {
+      expect(dc.kinds).to.deep.equal({ GDRIVE: 'gdrive', SHAREPOINT: 'sharepoint', FTP: 'ftp', URL: 'url' });
+      expect(dc.modes).to.deep.equal({ FULL: 'full', UPDATES: 'updates' });
+      expect(dc.presets).to.deep.equal({
+        HOURLY: 'hourly', DAILY: 'daily', WEEKDAYS: 'weekdays', WEEKLY: 'weekly', MONTHLY: 'monthly', ADVANCED: 'advanced', MANUAL: 'manual',
+      });
+    });
+  });
 });

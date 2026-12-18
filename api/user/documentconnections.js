@@ -5,6 +5,20 @@ import Joi from 'joi';
 // The Site's own objectId rule: ids go into the URL, so only 24 hex characters pass
 const OBJECT_ID = Joi.string().regex(/^[0-9a-f]{24}$/i).required();
 
+// The OAuth providers the Site starts a flow for
+const PROVIDERS = ['google', 'microsoft'];
+
+// The kinds the test step tests (gdrive and sharepoint get their draft from the OAuth step)
+const TEST_KINDS = ['ftp', 'url'];
+
+// The secret a client sends (the Site's secretSchema): FTP {password}, or (sftp) {privateKey, passphrase?};
+// never a plain string. '', null or absent keeps the stored one.
+const SECRET = Joi.object({
+  password: Joi.string().min(1),
+  privateKey: Joi.string().min(1),
+  passphrase: Joi.string().min(1),
+}).xor('password', 'privateKey').with('passphrase', 'privateKey').allow(null, '');
+
 // Boom needs a 4xx/5xx status; anything else falls back to 400 (the bad request the non-200 branch always threw)
 const errorStatus = (status) => (Number.isInteger(status) && status >= 400 && status <= 599 ? status : 400);
 
@@ -71,6 +85,36 @@ class UserDocumentConnections {
         Authorization: session,
       }
     };
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The kinds of a document connection (the Site's KINDS)
+   * @return {object} { GDRIVE: 'gdrive', SHAREPOINT: 'sharepoint', FTP: 'ftp', URL: 'url' }
+   * @public
+   */
+  get kinds() {
+    return { GDRIVE: 'gdrive', SHAREPOINT: 'sharepoint', FTP: 'ftp', URL: 'url' };
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The modes of a document connection: bring everything, or only what changed (the Site's MODES)
+   * @return {object} { FULL: 'full', UPDATES: 'updates' }
+   * @public
+   */
+  get modes() {
+    return { FULL: 'full', UPDATES: 'updates' };
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The periodicity presets of a document connection
+   * @return {object} { HOURLY: 'hourly', DAILY: 'daily', WEEKDAYS: 'weekdays', WEEKLY: 'weekly', MONTHLY: 'monthly', ADVANCED: 'advanced', MANUAL: 'manual' }
+   * @public
+   */
+  get presets() {
+    return { HOURLY: 'hourly', DAILY: 'daily', WEEKDAYS: 'weekdays', WEEKLY: 'weekly', MONTHLY: 'monthly', ADVANCED: 'advanced', MANUAL: 'manual' };
   }
 
   /**
@@ -406,6 +450,138 @@ class UserDocumentConnections {
 
       const { page = 1, perPage = 20 } = params;
       return await self._action(params, 'runs', { page, perPage }, session);
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Start the OAuth flow of a provider: the Site answers the page to open. Without draftId nor
+   *  connectionId the Site starts a new draft; with draftId it continues that draft; with connectionId it
+   *  reconnects that connection (the owner only)
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.provider The provider, 'google' or 'microsoft' (required)
+   * @param {string} [params.draftId] The caller's draft to continue (not with connectionId)
+   * @param {string} [params.connectionId] The connection to reconnect (not with draftId)
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} { authorizeUrl, draftId }
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const { authorizeUrl } = await api.user.documentconnections.oauthStart({ orgId: '5edd11c46b6ce9729c2c297c', provider: 'google' }, session);
+   */
+  async oauthStart(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi.assert(params, Joi.object().required());
+      Joi.assert(params.orgId, OBJECT_ID, 'Organization id');
+      Joi.assert(params.provider, Joi.string().valid(...PROVIDERS).required(), 'Provider');
+      Joi.assert(params.draftId, OBJECT_ID.optional(), 'Draft id');
+      Joi.assert(params.connectionId, OBJECT_ID.optional(), 'Connection id');
+      Joi.assert(_.pick(params, ['draftId', 'connectionId']), Joi.object().oxor('draftId', 'connectionId'), 'Draft id or connection id');
+      Joi.assert(session, Joi.string().required(), 'Session, token JWT');
+
+      const { orgId, provider, draftId, connectionId } = params;
+      const payload = _.omitBy({ draftId, connectionId }, _.isUndefined);
+
+      const apiCall = self._client.post(`/organizations/${orgId}/documentconnections/oauth/${provider}/start`, payload, self._setHeader(session));
+      return self._returnData(await self._call(apiCall));
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description Test an FTP or URL source: the Site saves the caller's draft (the secret sealed) and lists
+   *  what the source holds. A source that fails is a test result ({ ok: false, code, message }), not an error.
+   *  The secret is sent only in the body and never appears in an error
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} params.kind The kind, 'ftp' or 'url' (required; sftp and ftps are source.protocol of an 'ftp')
+   * @param {object} params.source The source (required)
+   * @param {object|string|null} [params.secret] { password } or { privateKey, passphrase? }; '' or null keeps the draft's
+   * @param {string} [params.draftId] The caller's draft to update
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} { ok: true, draftId, listing } or { ok: false, draftId, code, message }
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const source = { protocol: 'sftp', host: 'ftp.example.com', port: 22, user: 'docs', path: '/contratos' };
+   * const result = await api.user.documentconnections.test({ orgId: '5edd11c46b6ce9729c2c297c', kind: 'ftp', source, secret: { password: '...' } }, session);
+   */
+  async test(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi.assert(params, Joi.object().required());
+      Joi.assert(params.orgId, OBJECT_ID, 'Organization id');
+      Joi.assert(params.kind, Joi.string().valid(...TEST_KINDS).required(), 'Connection kind');
+      Joi.assert(params.source, Joi.object().required(), 'Connection source');
+      // never Joi.assert the secret: its error would print the value
+      if (SECRET.validate(params.secret).error) {
+        throw Boom.badRequest('Secret must be { password } or { privateKey, passphrase? }');
+      }
+      Joi.assert(params.draftId, OBJECT_ID.optional(), 'Draft id');
+      Joi.assert(session, Joi.string().required(), 'Session, token JWT');
+
+      const { orgId, kind, source, secret, draftId } = params;
+      const payload = _.omitBy({ kind, source, secret, draftId }, _.isUndefined);
+
+      const apiCall = self._client.post(`/organizations/${orgId}/documentconnections/test`, payload, self._setHeader(session));
+      return self._returnData(await self._call(apiCall));
+    } catch (ex) {
+      throw ex;
+    }
+  }
+
+  /**
+   * @author Myndware <augusto.pissarra@myndware.com>
+   * @description The folders under parentId (default: the source's folder) of the caller's draft or of a connection
+   * @param {object} params Parameters
+   * @param {string} params.orgId Organization id (required)
+   * @param {string} [params.draftId] The caller's draft (exactly one of draftId and connectionId)
+   * @param {string} [params.connectionId] The connection (exactly one of draftId and connectionId)
+   * @param {string} [params.parentId] The folder to list; absent, '' or null lists the source's folder
+   * @param {string} session Session, token JWT
+   * @return {Promise<object>} { folders }
+   * @public
+   * @async
+   * @example
+   *
+   * const API = require('@docbrasil/api-systemmanager');
+   * const api = new API();
+   * const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+   * const { folders } = await api.user.documentconnections.browse({ orgId: '5edd11c46b6ce9729c2c297c', draftId: '6b1f0e2a9c1d4e0012345678' }, session);
+   */
+  async browse(params = {}, session) {
+    const self = this;
+
+    try {
+      Joi.assert(params, Joi.object().required());
+      Joi.assert(params.orgId, OBJECT_ID, 'Organization id');
+      Joi.assert(params.draftId, OBJECT_ID.optional(), 'Draft id');
+      Joi.assert(params.connectionId, OBJECT_ID.optional(), 'Connection id');
+      Joi.assert(_.pick(params, ['draftId', 'connectionId']), Joi.object().xor('draftId', 'connectionId'), 'Draft id or connection id');
+      Joi.assert(params.parentId, Joi.string().allow('', null), 'Parent folder id');
+      Joi.assert(session, Joi.string().required(), 'Session, token JWT');
+
+      const { orgId, draftId, connectionId, parentId } = params;
+      const payload = _.omitBy({ draftId, connectionId, parentId }, _.isUndefined);
+
+      const apiCall = self._client.post(`/organizations/${orgId}/documentconnections/browse`, payload, self._setHeader(session));
+      return self._returnData(await self._call(apiCall));
     } catch (ex) {
       throw ex;
     }
