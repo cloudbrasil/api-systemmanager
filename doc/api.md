@@ -82,6 +82,10 @@
 <dt><a href="#Documents">Documents</a></dt>
 <dd><p>Class for documents, permission user</p>
 </dd>
+<dt><a href="#UserDocumentConnections">UserDocumentConnections</a></dt>
+<dd><p>Document connections of an organization (Google Drive, SharePoint, FTP and open URLs that bring files
+ into a document area + document type)</p>
+</dd>
 <dt><a href="#Help">Help</a></dt>
 <dd><p>Class for user registration in a user</p>
 </dd>
@@ -4440,6 +4444,379 @@ const params = {
 };
 const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
 const retSearch = await api.user.document.searchDocumentsDirect(params, session);
+```
+<a name="UserDocumentConnections"></a>
+
+## UserDocumentConnections
+Document connections of an organization (Google Drive, SharePoint, FTP and open URLs that bring files
+ into a document area + document type)
+
+**Kind**: global class  
+
+* [UserDocumentConnections](#UserDocumentConnections)
+    * [.kinds](#UserDocumentConnections+kinds) ⇒ <code>object</code>
+    * [.modes](#UserDocumentConnections+modes) ⇒ <code>object</code>
+    * [.presets](#UserDocumentConnections+presets) ⇒ <code>object</code>
+    * [.find(params, session)](#UserDocumentConnections+find) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.findById(params, session)](#UserDocumentConnections+findById) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.create(params, session)](#UserDocumentConnections+create) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.update(params, session)](#UserDocumentConnections+update) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.remove(params, session)](#UserDocumentConnections+remove) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.run(params, session)](#UserDocumentConnections+run) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.pause(params, session)](#UserDocumentConnections+pause) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.resume(params, session)](#UserDocumentConnections+resume) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.runs(params, session)](#UserDocumentConnections+runs) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.oauthStart(params, session)](#UserDocumentConnections+oauthStart) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.test(params, session)](#UserDocumentConnections+test) ⇒ <code>Promise.&lt;object&gt;</code>
+    * [.browse(params, session)](#UserDocumentConnections+browse) ⇒ <code>Promise.&lt;object&gt;</code>
+
+<a name="UserDocumentConnections+kinds"></a>
+
+### userDocumentConnections.kinds ⇒ <code>object</code>
+The kinds of a document connection (the Site's KINDS)
+
+**Kind**: instance property of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>object</code> - { GDRIVE: 'gdrive', SHAREPOINT: 'sharepoint', FTP: 'ftp', URL: 'url' }  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+<a name="UserDocumentConnections+modes"></a>
+
+### userDocumentConnections.modes ⇒ <code>object</code>
+The modes of a document connection: bring everything, or only what changed (the Site's MODES)
+
+**Kind**: instance property of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>object</code> - { FULL: 'full', UPDATES: 'updates' }  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+<a name="UserDocumentConnections+presets"></a>
+
+### userDocumentConnections.presets ⇒ <code>object</code>
+The periodicity presets of a document connection
+
+**Kind**: instance property of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>object</code> - { HOURLY: 'hourly', DAILY: 'daily', WEEKDAYS: 'weekdays', WEEKLY: 'weekly', MONTHLY: 'monthly', ADVANCED: 'advanced', MANUAL: 'manual' }  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+<a name="UserDocumentConnections+find"></a>
+
+### userDocumentConnections.find(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The document connections of an organization, filtered and paged
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's list answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| params | <code>object</code> |  | Parameters |
+| params.orgId | <code>string</code> |  | Organization id (required) |
+| [params.docAreaName] | <code>string</code> |  | Only the connections of this document area |
+| [params.docTypeName] | <code>string</code> |  | Only the connections of this document type |
+| [params.kind] | <code>string</code> |  | Only the connections of this kind (e.g. 'gdrive', 'sharepoint', 'ftp', 'url') |
+| [params.userId] | <code>string</code> |  | Only the connections of this user |
+| [params.page] | <code>number</code> | <code>1</code> | Page |
+| [params.perPage] | <code>number</code> | <code>50</code> | Items per page (max 50) |
+| session | <code>string</code> |  | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const list = await api.user.documentconnections.find({ orgId: '5edd11c46b6ce9729c2c297c', kind: 'gdrive' }, session);
+```
+<a name="UserDocumentConnections+findById"></a>
+
+### userDocumentConnections.findById(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+One document connection by id
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the connection  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Connection id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const connection = await api.user.documentconnections.findById({ orgId: '5edd11c46b6ce9729c2c297c', id: '6b1f0e2a9c1d4e0012345678' }, session);
+```
+<a name="UserDocumentConnections+create"></a>
+
+### userDocumentConnections.create(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Create a document connection
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the created connection  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.data | <code>object</code> | The connection (required), sent as the body |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const { draftId } = await api.user.documentconnections.oauthStart({ orgId: '5edd11c46b6ce9729c2c297c', provider: 'google' }, session);
+// ... after the user authorized Google in the page the Site answered:
+const data = {
+  name: 'Contratos',
+  kind: 'gdrive',
+  target: { docAreaName: 'Jurídico', docTypeName: 'Contrato' },
+  source: { gdrive: { folderId: '1AbCdEfGhIjKlMnOpQrStUvWxYz', folderPath: '/Contratos', includeSubfolders: true } },
+  mode: 'full',
+  periodicity: { preset: 'daily', time: '02:00' },
+  fileTypes: 'pdf',
+  draftId
+};
+const connection = await api.user.documentconnections.create({ orgId: '5edd11c46b6ce9729c2c297c', data }, session);
+```
+<a name="UserDocumentConnections+update"></a>
+
+### userDocumentConnections.update(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Update a document connection
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the updated connection  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Connection id (required) |
+| params.data | <code>object</code> | The fields to change (required), sent as the body |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+await api.user.documentconnections.update({ orgId: '5edd11c46b6ce9729c2c297c', id: '6b1f0e2a9c1d4e0012345678', data: { name: 'Contratos 2026' } }, session);
+```
+<a name="UserDocumentConnections+remove"></a>
+
+### userDocumentConnections.remove(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Remove a document connection, and optionally the documents it brought in
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| params | <code>object</code> |  | Parameters |
+| params.orgId | <code>string</code> |  | Organization id (required) |
+| params.id | <code>string</code> |  | Connection id (required) |
+| [params.removeDocuments] | <code>boolean</code> | <code>false</code> | Also remove the documents the connection brought in |
+| session | <code>string</code> |  | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+await api.user.documentconnections.remove({ orgId: '5edd11c46b6ce9729c2c297c', id: '6b1f0e2a9c1d4e0012345678', removeDocuments: true }, session);
+```
+<a name="UserDocumentConnections+run"></a>
+
+### userDocumentConnections.run(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Run a document connection now
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Connection id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+await api.user.documentconnections.run({ orgId: '5edd11c46b6ce9729c2c297c', id: '6b1f0e2a9c1d4e0012345678' }, session);
+```
+<a name="UserDocumentConnections+pause"></a>
+
+### userDocumentConnections.pause(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Pause a document connection (its schedule stops until resumed)
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Connection id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+await api.user.documentconnections.pause({ orgId: '5edd11c46b6ce9729c2c297c', id: '6b1f0e2a9c1d4e0012345678' }, session);
+```
+<a name="UserDocumentConnections+resume"></a>
+
+### userDocumentConnections.resume(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Resume a paused document connection
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.id | <code>string</code> | Connection id (required) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+await api.user.documentconnections.resume({ orgId: '5edd11c46b6ce9729c2c297c', id: '6b1f0e2a9c1d4e0012345678' }, session);
+```
+<a name="UserDocumentConnections+runs"></a>
+
+### userDocumentConnections.runs(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The runs (history) of a document connection, paged
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - the Site's list answer  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Default | Description |
+| --- | --- | --- | --- |
+| params | <code>object</code> |  | Parameters |
+| params.orgId | <code>string</code> |  | Organization id (required) |
+| params.id | <code>string</code> |  | Connection id (required) |
+| [params.page] | <code>number</code> | <code>1</code> | Page |
+| [params.perPage] | <code>number</code> | <code>20</code> | Items per page (max 20) |
+| session | <code>string</code> |  | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const runs = await api.user.documentconnections.runs({ orgId: '5edd11c46b6ce9729c2c297c', id: '6b1f0e2a9c1d4e0012345678', page: 2 }, session);
+```
+<a name="UserDocumentConnections+oauthStart"></a>
+
+### userDocumentConnections.oauthStart(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Start the OAuth flow of a provider: the Site answers the page to open. Without draftId nor
+ connectionId the Site starts a new draft; with draftId it continues that draft; with connectionId it
+ reconnects that connection (the owner only)
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - { authorizeUrl, draftId }  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.provider | <code>string</code> | The provider, 'google' or 'microsoft' (required) |
+| [params.draftId] | <code>string</code> | The caller's draft to continue (not with connectionId) |
+| [params.connectionId] | <code>string</code> | The connection to reconnect (not with draftId) |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const { authorizeUrl } = await api.user.documentconnections.oauthStart({ orgId: '5edd11c46b6ce9729c2c297c', provider: 'google' }, session);
+```
+<a name="UserDocumentConnections+test"></a>
+
+### userDocumentConnections.test(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+Test an FTP or URL source: the Site saves the caller's draft (the secret sealed) and lists
+ what the source holds. A source that fails is a test result ({ ok: false, code, message }), not an error.
+ The secret is sent only in the body and never appears in an error
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - { ok: true, draftId, listing } or { ok: false, draftId, code, message }  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| params.kind | <code>string</code> | The kind, 'ftp' or 'url' (required; sftp and ftps are source.protocol of an 'ftp') |
+| params.source | <code>object</code> | The source (required) |
+| [params.secret] | <code>object</code> \| <code>string</code> \| <code>null</code> | { password } or { privateKey, passphrase? }; '' or null keeps the draft's |
+| [params.draftId] | <code>string</code> | The caller's draft to update |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const source = { ftp: { protocol: 'sftp', host: 'ftp.example.com', port: 22, username: 'docs', folderPath: '/contratos' } };
+const result = await api.user.documentconnections.test({ orgId: '5edd11c46b6ce9729c2c297c', kind: 'ftp', source, secret: { password: '...' } }, session);
+```
+<a name="UserDocumentConnections+browse"></a>
+
+### userDocumentConnections.browse(params, session) ⇒ <code>Promise.&lt;object&gt;</code>
+The folders under parentId (default: the source's folder) of the caller's draft or of a connection
+
+**Kind**: instance method of [<code>UserDocumentConnections</code>](#UserDocumentConnections)  
+**Returns**: <code>Promise.&lt;object&gt;</code> - { folders }  
+**Access**: public  
+**Author**: Myndware <augusto.pissarra@myndware.com>  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| params | <code>object</code> | Parameters |
+| params.orgId | <code>string</code> | Organization id (required) |
+| [params.draftId] | <code>string</code> | The caller's draft (exactly one of draftId and connectionId) |
+| [params.connectionId] | <code>string</code> | The connection (exactly one of draftId and connectionId) |
+| [params.parentId] | <code>string</code> | The folder to list; absent, '' or null lists the source's folder |
+| session | <code>string</code> | Session, token JWT |
+
+**Example**  
+```js
+const API = require('@docbrasil/api-systemmanager');
+const api = new API();
+const session = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+const { folders } = await api.user.documentconnections.browse({ orgId: '5edd11c46b6ce9729c2c297c', draftId: '6b1f0e2a9c1d4e0012345678' }, session);
 ```
 <a name="Help"></a>
 

@@ -15,6 +15,7 @@ import Application from './application.js';
 import Settings from './settings.js';
 import Dashboard from './dashboard.js';
 import Kanban from './kanban.js';
+import UserDocumentConnections from './documentconnections.js';
 
 
 /**
@@ -46,6 +47,7 @@ class Users {
     self.application = new Application(options);
     self.dashboard = new Dashboard(options);
     self.kanban = new Kanban(options);
+    self.documentconnections = new UserDocumentConnections(options);
   }
 }
 
